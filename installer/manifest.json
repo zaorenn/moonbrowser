@@ -1,0 +1,13 @@
+{
+  "id": "moonbrowser",
+  "name": "MoonBrowser",
+  "version": "0.1.0",
+  "tagline": "Nebula-Minimal Taray�c� � FxA Sync & 3 Katmanl� MB RAM Korumas�",
+  "exe": "moonbrowser.exe",
+  "dir": "MoonBrowser",
+  "repo": "zaorenn/moonbrowser",
+  "shortcutOption": "browserRamGuard",
+  "shortcutLabel": "Otomatik RAM Korumas�n� (350 MB) etkinle�tir",
+  "shortcutDesc": "Onlarca sekme a��kken bile so�uk bellek sayfalar�n� k�rpar, RAM'i MB band�nda tutar.",
+  "pipe": ""
+}
