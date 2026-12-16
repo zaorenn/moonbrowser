@@ -157,17 +157,51 @@ user_pref("services.sync.engine.passwords", true);
 user_pref("services.sync.engine.tabs", true);
 user_pref("services.sync.engine.prefs", true);
 
-// === Fastfox Performance Tuning ===
+// === Fastfox Performance & Strict MB-Budget Memory Architecture ===
 user_pref("gfx.webrender.all", true);
-user_pref("gfx.canvas.accelerated.cache-items", 4096);
-user_pref("gfx.canvas.accelerated.cache-size", 512);
+user_pref("gfx.canvas.accelerated.cache-items", 2048);
+user_pref("gfx.canvas.accelerated.cache-size", 128);
 user_pref("image.mem.decode_bytes_at_a_time", 32768);
-user_pref("network.http.max-connections", 1800);
-user_pref("network.http.max-persistent-connections-per-server", 10);
-user_pref("network.dnsCacheEntries", 1000);
-user_pref("network.dnsCacheExpiration", 3600);
+user_pref("network.http.max-connections", 900);
+user_pref("network.http.max-persistent-connections-per-server", 8);
+user_pref("network.dnsCacheEntries", 600);
+user_pref("network.dnsCacheExpiration", 1800);
 user_pref("general.smoothScroll", true);
 user_pref("mousewheel.default.delta_multiplier_y", 260);
+
+// === Anti-GB RAM Cap: Process Consolidation, Zero-BFCache & Aggressive Reclamation ===
+user_pref("dom.ipc.processCount", 2);
+user_pref("dom.ipc.processCount.web", 2);
+user_pref("dom.ipc.processCount.webIsolated", 1);
+user_pref("dom.ipc.processCount.file", 1);
+user_pref("dom.ipc.processCount.extension", 1);
+user_pref("dom.ipc.processCount.privilegedabout", 1);
+user_pref("dom.ipc.processPrelaunch.enabled", false);
+user_pref("browser.tabs.unloadOnLowMemory", true);
+user_pref("browser.tabs.min_inactive_duration_before_unload", 120000);
+user_pref("browser.low_commit_space_threshold_mb", 4096);
+user_pref("browser.sessionstore.restore_on_demand", true);
+user_pref("browser.sessionstore.restore_pinned_tabs_on_demand", true);
+user_pref("browser.sessionhistory.max_entries", 10);
+user_pref("browser.sessionhistory.max_total_viewers", 0);
+user_pref("browser.cache.memory.enable", true);
+user_pref("browser.cache.memory.capacity", 32768);
+user_pref("browser.cache.memory.max_entry_size", 4096);
+user_pref("image.mem.surfacecache.max_size_kb", 49152);
+user_pref("image.mem.discardable", true);
+user_pref("image.mem.min_expiration_ms", 10000);
+user_pref("media.memory_cache_max_size", 16384);
+user_pref("media.cache_readahead_limit", 20);
+user_pref("media.cache_resume_threshold", 10);
+user_pref("javascript.options.mem.gc_incremental", true);
+user_pref("javascript.options.mem.high_water_mark", 48);
+user_pref("javascript.options.mem.max", 196608);
+user_pref("network.prefetch-next", false);
+user_pref("network.dns.disablePrefetch", true);
+user_pref("browser.urlbar.speculativeConnect.enabled", false);
+user_pref("network.http.speculative-parallel-limit", 0);
+user_pref("accessibility.force_disabled", 1);
+user_pref("extensions.autoDisableScopes", 0);
 
 // === Securefox Privacy & Security (Zero Telemetry, HTTPS-Only, Strict Tracking Protection) ===
 user_pref("browser.contentblocking.category", "strict");
@@ -309,14 +343,162 @@ pub fn generate_user_content_css(p: &ResolvedPalette) -> String {
 /// Finds an installed Zen Browser (preferred) or Firefox executable on Windows.
 pub fn detect_browser_engine() -> Option<(&'static str, PathBuf)> {
     let pf = std::env::var_os("ProgramFiles").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
+    let pf86 = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)"));
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_default();
     let candidates = [
+        ("Zen Browser", local.join("Programs").join("Zen Browser").join("zen.exe")),
         ("Zen Browser", pf.join("Zen Browser").join("zen.exe")),
         ("Zen Browser", local.join("Zen Browser").join("zen.exe")),
         ("Firefox", pf.join("Mozilla Firefox").join("firefox.exe")),
+        ("Firefox", pf86.join("Mozilla Firefox").join("firefox.exe")),
+        ("Firefox", local.join("Programs").join("Mozilla Firefox").join("firefox.exe")),
         ("Firefox", local.join("Mozilla Firefox").join("firefox.exe")),
     ];
     candidates.into_iter().find(|(_, p)| p.is_file())
+}
+
+/// Writes the bundled local `moon-sleeper` WebExtension that discards idle background tabs
+/// after 2 minutes (skipping active, audible, and already-discarded tabs) so dozens of open tabs
+/// hold ~0 MB of DOM/JS/Media RAM.
+pub fn write_tab_sleeper_extension(prof_dir: &Path) -> Result<(), String> {
+    let ext_dir = prof_dir.join("extensions").join("moon-sleeper");
+    std::fs::create_dir_all(&ext_dir).map_err(|e| e.to_string())?;
+    let manifest = r#"{
+  "manifest_version": 2,
+  "name": "MoonBrowser Tab Sleeper",
+  "version": "1.0.0",
+  "description": "Suspends inactive background tabs after 2 minutes so dozens of tabs stay in MB range.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "moon-sleeper@foolmoon.app",
+      "strict_min_version": "109.0"
+    }
+  },
+  "permissions": ["tabs", "alarms"],
+  "background": {
+    "scripts": ["background.js"]
+  }
+}
+"#;
+    let background = r#"const IDLE_MS = 120 * 1000; // 2 minutes
+const lastActive = new Map();
+
+browser.tabs.onActivated.addListener(({ tabId }) => {
+  lastActive.set(tabId, Date.now());
+});
+
+browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (tab.active || changeInfo.audible) {
+    lastActive.set(tabId, Date.now());
+  }
+});
+
+browser.tabs.onRemoved.addListener((tabId) => {
+  lastActive.delete(tabId);
+});
+
+async function sweepTabs() {
+  const now = Date.now();
+  const tabs = await browser.tabs.query({});
+  const toDiscard = [];
+  for (const t of tabs) {
+    if (t.active || t.audible || t.discarded || t.pinned) {
+      lastActive.set(t.id, now);
+      continue;
+    }
+    const url = t.url || "";
+    if (url.startsWith("about:") || url.startsWith("moz-extension:")) continue;
+    const seen = lastActive.get(t.id) || t.lastAccessed || 0;
+    if (now - seen >= IDLE_MS) {
+      toDiscard.push(t.id);
+    }
+  }
+  if (toDiscard.length > 0) {
+    try {
+      await browser.tabs.discard(toDiscard);
+    } catch (_) {}
+  }
+}
+
+browser.alarms.create("moon-sleeper-sweep", { periodInMinutes: 0.5 });
+browser.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === "moon-sleeper-sweep") sweepTabs();
+});
+"#;
+    std::fs::write(ext_dir.join("manifest.json"), manifest).map_err(|e| e.to_string())?;
+    std::fs::write(ext_dir.join("background.js"), background).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(windows)]
+mod win_ram {
+    use std::ffi::c_void;
+    use std::process::{Command, Stdio};
+
+    const PROCESS_SET_QUOTA: u32 = 0x0100;
+    const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
+        fn SetProcessWorkingSetSizeEx(process: *mut c_void, min: usize, max: usize, flags: u32) -> i32;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+
+    pub fn list_browser_processes() -> Vec<(u32, f64)> {
+        let Ok(out) = Command::new("tasklist")
+            .args(["/FO", "CSV", "/NH"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+        else {
+            return Vec::new();
+        };
+        let text = String::from_utf8_lossy(&out.stdout);
+        let mut res = Vec::new();
+        for line in text.lines() {
+            let cols: Vec<&str> = line
+                .trim()
+                .trim_start_matches('"')
+                .trim_end_matches('"')
+                .split("\",\"")
+                .collect();
+            if cols.len() < 5 {
+                continue;
+            }
+            let img = cols[0].to_ascii_lowercase();
+            if img != "zen.exe" && img != "firefox.exe" {
+                continue;
+            }
+            if let Ok(pid) = cols[1].parse::<u32>() {
+                let digits: String = cols[4].chars().filter(|c| c.is_ascii_digit()).collect();
+                let kb = digits.parse::<f64>().unwrap_or(0.0);
+                res.push((pid, kb / 1024.0));
+            }
+        }
+        res
+    }
+
+    pub fn trim_all_browser_processes() -> (usize, f64, f64) {
+        let before = list_browser_processes();
+        let before_mb: f64 = before.iter().map(|(_, mb)| *mb).sum();
+        let mut trimmed = 0usize;
+        for (pid, _) in &before {
+            unsafe {
+                let h = OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION, 0, *pid);
+                if !h.is_null() {
+                    if SetProcessWorkingSetSizeEx(h, usize::MAX, usize::MAX, 0) != 0 {
+                        trimmed += 1;
+                    }
+                    CloseHandle(h);
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(180));
+        let after = list_browser_processes();
+        let after_mb: f64 = after.iter().map(|(_, mb)| *mb).sum();
+        (trimmed, (before_mb * 10.0).round() / 10.0, (after_mb * 10.0).round() / 10.0)
+    }
 }
 
 pub fn sync_profile(theme_path: &Path, prof_dir: &Path) -> Result<ResolvedPalette, String> {
@@ -327,6 +509,7 @@ pub fn sync_profile(theme_path: &Path, prof_dir: &Path) -> Result<ResolvedPalett
     std::fs::write(prof_dir.join("user.js"), generate_user_js()).map_err(|e| e.to_string())?;
     std::fs::write(chrome.join("userChrome.css"), generate_user_chrome_css(&pal)).map_err(|e| e.to_string())?;
     std::fs::write(chrome.join("userContent.css"), generate_user_content_css(&pal)).map_err(|e| e.to_string())?;
+    write_tab_sleeper_extension(prof_dir)?;
     Ok(pal)
 }
 
@@ -418,8 +601,43 @@ fn main() {
                 }
             }
         }
+        "trim" => {
+            #[cfg(windows)]
+            {
+                let (count, before, after) = win_ram::trim_all_browser_processes();
+                let saved = ((before - after).max(0.0) * 10.0).round() / 10.0;
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "ok": true,
+                        "trimmedProcesses": count,
+                        "beforeMb": before,
+                        "afterMb": after,
+                        "savedMb": saved
+                    })
+                );
+            }
+        }
+        "guard" => {
+            let budget_mb: f64 = args
+                .windows(2)
+                .find(|w| w[0] == "--budget-mb")
+                .and_then(|w| w[1].parse().ok())
+                .unwrap_or(350.0);
+            println!("MoonBrowser RAM Governor active (soft ceiling: {budget_mb:.0} MB)");
+            #[cfg(windows)]
+            loop {
+                let procs = win_ram::list_browser_processes();
+                let total_mb: f64 = procs.iter().map(|(_, m)| *m).sum();
+                if total_mb > budget_mb {
+                    let (n, before, after) = win_ram::trim_all_browser_processes();
+                    println!("Governor trimmed {n} processes: {before:.1} MB -> {after:.1} MB");
+                }
+                std::thread::sleep(Duration::from_secs(15));
+            }
+        }
         _ => {
-            eprintln!("Usage: moonbrowser [sync | watch | launch [url]]");
+            eprintln!("Usage: moonbrowser [sync | watch | launch [url] | trim | guard [--budget-mb 350]]");
             std::process::exit(2);
         }
     }
@@ -436,6 +654,9 @@ mod tests {
         assert!(js.contains(r#"user_pref("dom.security.https_only_mode", true);"#));
         assert!(js.contains(r#"user_pref("toolkit.telemetry.enabled", false);"#));
         assert!(js.contains(r#"user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);"#));
+        assert!(js.contains(r#"user_pref("dom.ipc.processCount", 2);"#));
+        assert!(js.contains(r#"user_pref("browser.tabs.unloadOnLowMemory", true);"#));
+        assert!(js.contains(r#"user_pref("browser.sessionhistory.max_total_viewers", 0);"#));
     }
 
     #[test]
