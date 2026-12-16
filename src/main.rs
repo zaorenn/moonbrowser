@@ -22,6 +22,18 @@ pub struct SharedTheme {
     #[serde(default)]
     pub paper: String,
     #[serde(default)]
+    pub opacity: Option<f32>,
+    #[serde(default, rename = "blurPx")]
+    pub blur_px: Option<f32>,
+    #[serde(default)]
+    pub depth: Option<f32>,
+    #[serde(default)]
+    pub softness: Option<f32>,
+    #[serde(default)]
+    pub radius: Option<f32>,
+    #[serde(default, rename = "fullGlass")]
+    pub full_glass: Option<bool>,
+    #[serde(default)]
     pub colors: BTreeMap<String, String>,
 }
 
@@ -35,6 +47,13 @@ pub struct ResolvedPalette {
     pub accent: String,
     pub border: String,
     pub light: bool,
+    pub material: String,
+    pub opacity: f32,
+    pub blur_px: f32,
+    pub depth: f32,
+    pub softness: f32,
+    pub radius: f32,
+    pub full_glass: bool,
 }
 
 pub fn shared_dir() -> PathBuf {
@@ -107,7 +126,38 @@ pub fn resolve_palette(t: &SharedTheme) -> ResolvedPalette {
     };
     let acc = parse_hex(acc_str).unwrap_or(0xE5383B);
 
-    if t.material == "paper" {
+    let mat = if t.material.is_empty() { "matte".to_string() } else { t.material.clone() };
+    let opacity = t.opacity.unwrap_or(if mat == "glass" { 0.42 } else { 0.65 }).clamp(0.12, 0.98);
+    let blur_px = t.blur_px.unwrap_or(28.0).clamp(0.0, 48.0);
+    let depth = t.depth.unwrap_or(8.0).clamp(2.0, 18.0);
+    let softness = t.softness.unwrap_or(18.0).clamp(6.0, 36.0);
+    let radius = t.radius.unwrap_or(14.0).clamp(6.0, 26.0);
+    let full_glass = t.full_glass.unwrap_or(true);
+
+    if mat == "neumorph" {
+        let raw = if !t.paper.is_empty() { t.paper.as_str() } else if !t.tint.is_empty() { t.tint.as_str() } else { "#E7EBF0" };
+        let bg = parse_hex(raw).unwrap_or(0xE7EBF0);
+        let lt = is_light(bg);
+        return ResolvedPalette {
+            bg: fmt_hex(bg),
+            surface: fmt_hex(bg),
+            surface_hi: fmt_hex(bg),
+            ink: if lt { "#1b2028".into() } else { "#eef1f6".into() },
+            muted: if lt { "rgba(27, 32, 40, 0.66)".into() } else { "rgba(238, 241, 246, 0.66)".into() },
+            accent: fmt_hex(acc),
+            border: if lt { "rgba(255, 255, 255, 0.55)".into() } else { "rgba(255, 255, 255, 0.05)".into() },
+            light: lt,
+            material: mat,
+            opacity,
+            blur_px,
+            depth,
+            softness,
+            radius,
+            full_glass,
+        };
+    }
+
+    if mat == "paper" {
         let paper = parse_hex(&t.paper).unwrap_or(0xEFE8DA);
         if is_light(paper) {
             return ResolvedPalette {
@@ -119,6 +169,13 @@ pub fn resolve_palette(t: &SharedTheme) -> ResolvedPalette {
                 accent: fmt_hex(acc),
                 border: "rgba(29, 25, 22, 0.12)".into(),
                 light: true,
+                material: mat,
+                opacity,
+                blur_px,
+                depth,
+                softness,
+                radius,
+                full_glass,
             };
         }
     }
@@ -136,6 +193,13 @@ pub fn resolve_palette(t: &SharedTheme) -> ResolvedPalette {
         accent: fmt_hex(acc),
         border: format!("color-mix(in srgb, {} 22%, rgba(255,255,255,0.08))", fmt_hex(acc)),
         light: false,
+        material: mat,
+        opacity,
+        blur_px,
+        depth,
+        softness,
+        radius,
+        full_glass,
     }
 }
 
@@ -297,6 +361,7 @@ pub fn generate_user_chrome_css(p: &ResolvedPalette) -> String {
 /* Remove visual noise */
 #navigator-toolbox {{ border-bottom: 1px solid var(--fm-border) !important; }}
 .titlebar-spacer[type="pre-tabs"], #alltabs-button {{ display: none !important; }}
+{extra}
 "#,
         bg = p.bg,
         surface = p.surface,
@@ -305,6 +370,38 @@ pub fn generate_user_chrome_css(p: &ResolvedPalette) -> String {
         muted = p.muted,
         accent = p.accent,
         border = p.border,
+        extra = if p.material == "neumorph" {
+            let (hi, lo) = if p.light {
+                ("rgba(255,255,255,0.88)", "rgba(162,174,189,0.52)")
+            } else {
+                ("rgba(255,255,255,0.055)", "rgba(6,8,12,0.75)")
+            };
+            format!(
+                r#"/* Neumorphism (Ceramic Silk / Graphite Clay) */
+#urlbar-background {{ box-shadow: inset {d2:.0}px {d2:.0}px {s2:.0}px {lo}, inset -{d2:.0}px -{d2:.0}px {s2:.0}px {hi} !important; border: 0 !important; border-radius: {r:.0}px !important; }}
+.tabbrowser-tab[selected="true"] .tab-background {{ box-shadow: -{d2:.0}px -{d2:.0}px {s2:.0}px {hi}, {d2:.0}px {d2:.0}px {s2:.0}px {lo}, inset 3px 0 0 var(--fm-accent) !important; border: 0 !important; border-radius: {r:.0}px !important; }}
+#navigator-toolbox {{ border-bottom: 0 !important; box-shadow: 0 {d2:.0}px {s:.0}px {lo} !important; }}"#,
+                d2 = (p.depth * 0.5).max(2.0),
+                s2 = (p.softness * 0.5).max(5.0),
+                s = p.softness,
+                r = p.radius,
+                hi = hi,
+                lo = lo,
+            )
+        } else if (p.material == "glass" || p.material == "frost") && p.full_glass {
+            let pct = (p.opacity * 100.0).round();
+            format!(
+                r#"/* Full-Window Liquid Glass */
+#main-window, #navigator-toolbox, #sidebar-main {{ background-color: color-mix(in srgb, var(--fm-bg) {pct:.0}%, transparent) !important; backdrop-filter: blur({b:.0}px) saturate(1.45) !important; }}
+#urlbar-background {{ background-color: rgba(255,255,255,0.08) !important; border: 1px solid rgba(255,255,255,0.18) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.28) !important; border-radius: {r:.0}px !important; }}
+.tabbrowser-tab[selected="true"] .tab-background {{ background-color: rgba(255,255,255,0.12) !important; border: 1px solid rgba(255,255,255,0.20) !important; border-radius: {r:.0}px !important; }}"#,
+                pct = pct,
+                b = p.blur_px,
+                r = p.radius,
+            )
+        } else {
+            String::new()
+        },
     )
 }
 
