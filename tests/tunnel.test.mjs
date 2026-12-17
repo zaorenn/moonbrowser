@@ -113,7 +113,7 @@ test('a space with a way of its own goes through the proxy one gives, and nowher
 
 test('pages already open in a space that turns to the tunnel are taken into its jar', async () => {
   const got = await f.run(async S => {
-    const s = ChromeUtils.importESModule(S), sp = s.add('Sonra'), g = gBrowser;
+    const s = ChromeUtils.importESModule(S), sp = s.add('Sonra', { own: false }), g = gBrowser;
     s.go(window, sp.id);
     const t = s.openIn(window, sp.id, 'about:robots');
     for (let i = 0; i < 40 && t.linkedBrowser.currentURI.spec !== 'about:robots'; i++) await new Promise(r => setTimeout(r, 50));

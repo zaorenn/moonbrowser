@@ -133,7 +133,7 @@ function wear(w) {
 
 /* ── making and changing ── */
 export function add(name, more = {}) {
-  const s = clean({ ...more, id: Services.uuid.generateUUID().toString().slice(1, 9), name: name || `${t("space")} ${spaces().list.length + 1}` });
+  const s = clean({ own: true, ...more, id: Services.uuid.generateUUID().toString().slice(1, 9), name: name || `${t("space")} ${spaces().list.length + 1}` });
   state.list.push(s);
   save().catch(console.error);
   tell();
@@ -165,8 +165,9 @@ export function remove(id) {
   const i = l.findIndex(s => s.id === id), to = l[i ? i - 1 : 1], j = Services.prefs.getIntPref(`moon.jar.${id}`, 0);
   for (const w of windows()) {
     if (w.moon.space === id) go(w, to.id, { quiet: true });
-    // (tabs with cookies of their own cannot take them along: they close with the jar)
-    for (const x of mine(w, id)) j ? w.gBrowser.removeTab(x) : assign(w, x, to.id);
+    // (tabs with cookies of their own open again in the space they go to, with its cookies: the jar goes with the space)
+    if (j) move(w, [...mine(w, id)], to.id);
+    else for (const x of mine(w, id)) assign(w, x, to.id);
   }
   l.splice(i, 1);
   if (state.active === id) state.active = to.id;

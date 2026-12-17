@@ -5,7 +5,13 @@ import assert from 'node:assert/strict';
 import { open, nap } from './setup.mjs';
 
 let f;
-before(async () => { f = await open(); await nap(1500); });
+before(async () => {
+  f = await open({ prefs: { 'moon.places.seeded': false } }); // the quick places: sleeping pinned tabs and panel stones
+  await nap(1500);
+  await f.chrome();
+  await f.run(() => gBrowser.addTab('about:robots', { createLazyBrowser: true, triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }));
+  await nap(300);
+});
 after(async () => { await f?.close(); });
 
 test('at rest, nothing of the window is drawn see-through', async () => {

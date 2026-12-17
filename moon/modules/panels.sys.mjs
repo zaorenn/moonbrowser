@@ -5,6 +5,7 @@
  */
 import { onWindow } from "resource://moon/window.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
+import { mark } from "resource://moon/places.sys.mjs";
 
 const PREF = "moon.panels", LET_GO = 3 * 60 * 1000;
 const PHONE = "Mozilla/5.0 (Android 15; Mobile; rv:153.0) Gecko/153.0 Firefox/153.0";
@@ -57,7 +58,7 @@ function row(w) {
       b.title = new URL(u).host;
       b.toggleAttribute("open", w.moon.panel?.url === u && w.moon.panel.shown);
       const img = doc.createElement("img");
-      img.src = "page-icon:" + u;
+      img.src = mark(u) ?? "page-icon:" + u;
       img.addEventListener("error", () => img.replaceWith(Object.assign(doc.createElement("i"), { textContent: new URL(u).host.replace(/^www\./, "")[0]?.toUpperCase() ?? "?" })), { once: true });
       b.append(img);
       return b;

@@ -129,8 +129,8 @@ body {
 .tab-label { color: var(--moon-ink); transition: opacity var(--moon-quick); }
 .tabbrowser-tab[moon-depth="1"]:not([selected]) :is(.tab-label, .tab-icon-stack) { opacity: .8; }
 .tabbrowser-tab[moon-depth="2"]:not([selected]) :is(.tab-label, .tab-icon-stack) { opacity: .62; }
-.tabbrowser-tab[pending]:not([selected]) .tab-icon-stack { opacity: .5; filter: grayscale(1); }
-.tabbrowser-tab[pending]:not([selected]) .tab-label { opacity: .5; }
+/* a sleeping tab says so with a quieter name (a colour, not see-through: that would cost a surface of its own) */
+.tabbrowser-tab[pending]:not([selected]) .tab-label { color: color-mix(in srgb, var(--moon-ink2) 55%, transparent); }
 .tabbrowser-tab:hover :is(.tab-label, .tab-icon-stack) { opacity: 1 !important; filter: none !important; }
 .tab-close-button { border-radius: var(--moon-r1) !important; }
 .tab-close-button:hover { background: var(--moon-sunk) !important; box-shadow: var(--moon-sink-1) !important; }

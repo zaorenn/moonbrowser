@@ -13,7 +13,7 @@ export async function open({ prefs = {}, files = {}, shared = {}, env = {}, alon
   const root = mkdtempSync(join(tmpdir(), 'moonbrowser-')), profile = join(root, 'profile'), common = join(root, 'shared');
   mkdirSync(common); mkdirSync(profile);
   for (const [at, l] of [[profile, files], [common, shared]]) for (const [n, text] of Object.entries(l)) { mkdirSync(dirname(join(at, n)), { recursive: true }); writeFileSync(join(at, n), text); }
-  const f = await Fox.open({ engine, profile, prefs: { 'browser.startup.page': 0, 'moon.shield.on': false, ...prefs }, env: { FOOLMOON_SHARED: common, ...(alone ? { MOONBROWSER_ALONE: '1' } : {}), ...env }, ...more });
+  const f = await Fox.open({ engine, profile, prefs: { 'browser.startup.page': 0, 'moon.shield.on': false, 'moon.places.seeded': true, ...prefs }, env: { FOOLMOON_SHARED: common, ...(alone ? { MOONBROWSER_ALONE: '1' } : {}), ...env }, ...more });
   const close = f.close.bind(f);
   f.close = async () => { await close(); for (let i = 0; i < 20; i++) try { rmSync(root, { recursive: true, force: true }); break; } catch { await nap(150); } };
   f.shared = common;
