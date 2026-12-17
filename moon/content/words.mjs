@@ -3,7 +3,7 @@ const W = {
   title: ["Settings", "Ayarlar"],
   look: ["Look", "Görünüm"], lookP: ["What the browser is cut from. Every change shows at once, in all its windows.", "Tarayıcının neyden kesildiği. Her değişiklik anında, bütün pencerelerde görünür."],
   follow: ["Same look as FoolMoon", "FoolMoon ile aynı görünüm"], followS: ["Follows the material picked in the launcher", "Launcher’da seçilen malzemeyi izler"], followNo: ["FoolMoon’s launcher is not on this PC", "Bu bilgisayarda FoolMoon launcher yok"],
-  moonstone: ["Moonstone", "Ay taşı"], glass: ["Glass", "Cam"], frost: ["Frosted", "Buzlu cam"], obsidian: ["Obsidian", "Obsidyen"], ceramic: ["Ceramic", "Seramik"], titanium: ["Titanium", "Titanyum"], paper: ["Paper", "Kâğıt"],
+  moonstone: ["Moonstone", "Ay taşı"], glass: ["Glass", "Cam"], frost: ["Frosted", "Buzlu cam"], obsidian: ["Obsidian", "Obsidyen"], ceramic: ["Ceramic", "Seramik"], titanium: ["Titanium", "Titanyum"], paper: ["Paper", "Kâğıt"], crystal: ["Crystal", "Kristal"],
   base: ["Moon", "Ay"], blood: ["Blood moon", "Kanlı ay"], new: ["New moon", "Yeni ay"],
   accent: ["Accent", "Vurgu rengi"], stone: ["Colour of the stone", "Taşın rengi"], asis: ["The material’s own", "Malzemeninki"],
   depth: ["Depth", "Derinlik"], soft: ["Softness", "Yumuşaklık"], gloss: ["Gloss", "Parlaklık"], grain: ["Texture", "Doku"], clear: ["Clearness", "Saydamlık"], blur: ["Blur", "Bulanıklık"], radius: ["Corners", "Köşeler"],

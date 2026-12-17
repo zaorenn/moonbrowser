@@ -30,9 +30,13 @@ kbd { font: 11px/1 inherit; padding: 4px 6px; border-radius: var(--moon-r1); bac
 #wall > canvas { image-rendering: auto; }
 #wall[blur] > :is(canvas, img, video) { filter: blur(var(--blur)); inset: calc(var(--blur) * -2); width: calc(100% + var(--blur) * 4); height: calc(100% + var(--blur) * 4); }
 #wall::after { content: ""; position: absolute; inset: 0; background: rgb(8 8 10 / var(--dim, 0)); }
+/* in a light theme the wall is washed toward the paper instead, which is what makes dark words read on it */
+html[moon-light]:not([walled-own]) #wall::after { background: rgb(250 247 244 / var(--dim, 0)); }
 html[walled] { --moon-ink3: color-mix(in srgb, var(--moon-ink) 72%, transparent); }
-html[walled] :is(#night, #clock, #often a) { text-shadow: 0 1px 12px rgb(0 0 0 / .55); }
+html[walled]:not([moon-light]) :is(#night, #clock, #often a) { text-shadow: 0 1px 12px rgb(0 0 0 / .55); }
 html[walled] body { background: none; }
+html[walled-own] { --moon-ink: #f6f2ee !important; --moon-ink2: #e7e1dc !important; --moon-ink3: #d9d2cc !important; }
+html[walled-own] :is(#night, #clock, #often a, #often span) { text-shadow: 0 1px 14px rgb(0 0 0 / .7); }
 
 /* the clock: thin and large, the one thing read at a glance */
 #clock { margin: 0 0 -6px; display: grid; justify-items: center; }
@@ -68,6 +72,8 @@ html[walled] #groove { background: var(--moon-glass2); box-shadow: var(--moon-ra
 #walls i { width: 100%; aspect-ratio: 16 / 10; border-radius: var(--moon-r2); background: var(--moon-sunk) center / cover; box-shadow: var(--moon-sink-1); }
 #walls [data-kind="moonlit"] i { background-image: radial-gradient(circle at 72% 26%, #ece2d633, transparent 45%), linear-gradient(#07080d, #12131c 60%, #1c1416); }
 #walls [data-kind="stone"] i { background: var(--moon-canvas); background-image: var(--moon-grain-img); }
+html[moon-light] #walls [data-kind="moonlit"] i { background-image: radial-gradient(circle at 72% 26%, #ffffffd9, transparent 45%), linear-gradient(#ece8ef, #f3efea 60%, #f6e9e4); }
+html[moon-light] #walls [data-kind="tide"] i { background-image: repeating-linear-gradient(170deg, transparent 0 7px, #3c343224 7px 8px), linear-gradient(#f4f1ee, #f4f1ee); }
 #walls [data-kind="tide"] i { background-image: repeating-linear-gradient(170deg, transparent 0 7px, #ece2d61c 7px 8px), #0b0c10; }
 #walls [data-kind="image"] i, #walls [data-kind="video"] i { display: grid; place-items: center; }
 #walls [data-kind="image"] i::before, #walls [data-kind="video"] i::before { content: "+"; font-size: 20px; color: var(--moon-ink3); }

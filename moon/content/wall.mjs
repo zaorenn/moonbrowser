@@ -4,35 +4,34 @@
  */
 const LOOKS = {
   // a night sky: a deep wash, slow stars and the glow of a moon that is not there yet
-  moonlit(c, w, h, s, stars) {
+  // (in a light theme: a pale dawn, the stars become slow motes of dust)
+  moonlit(c, w, h, s, stars, light) {
     const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#07080d");
-    g.addColorStop(0.6, "#12131c");
-    g.addColorStop(1, "#1c1416");
+    for (const [at, dark, pale] of [[0, "#07080d", "#ece8ef"], [0.6, "#12131c", "#f3efea"], [1, "#1c1416", "#f6e9e4"]]) g.addColorStop(at, light ? pale : dark);
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
     const gx = w * (0.72 + Math.sin(s / 90) * 0.04), gy = h * (0.26 + Math.cos(s / 110) * 0.03), r = Math.max(w, h) * 0.42;
     const glow = c.createRadialGradient(gx, gy, 0, gx, gy, r);
-    glow.addColorStop(0, "rgba(236,226,214,.20)");
-    glow.addColorStop(0.35, "rgba(200,70,62,.06)");
+    glow.addColorStop(0, light ? "rgba(255,255,255,.85)" : "rgba(236,226,214,.20)");
+    glow.addColorStop(0.35, light ? "rgba(214,74,64,.07)" : "rgba(200,70,62,.06)");
     glow.addColorStop(1, "rgba(0,0,0,0)");
     c.fillStyle = glow;
     c.fillRect(0, 0, w, h);
     for (const st of stars) {
       const a = 0.35 + 0.65 * Math.abs(Math.sin(s / st.t + st.p));
-      c.fillStyle = `rgba(240,236,230,${(a * st.b).toFixed(3)})`;
+      c.fillStyle = light ? `rgba(70,58,56,${(a * st.b * 0.22).toFixed(3)})` : `rgba(240,236,230,${(a * st.b).toFixed(3)})`;
       c.fillRect((st.x * w + s * st.v) % w, st.y * h, st.z, st.z);
     }
   },
   // the tide: slow lines of light rolling over dark water
-  tide(c, w, h, s) {
-    c.fillStyle = "#0b0c10";
+  tide(c, w, h, s, _stars, light) {
+    c.fillStyle = light ? "#f4f1ee" : "#0b0c10";
     c.fillRect(0, 0, w, h);
     for (let k = 0; k < 9; k++) {
       const y0 = h * (0.35 + k * 0.075), amp = h * (0.02 + k * 0.004);
       c.beginPath();
       for (let x = 0; x <= w + 8; x += 8) c.lineTo(x, y0 + Math.sin(x / (w / 3.2) + s / (38 - k * 2) + k) * amp + Math.sin(x / (w / 7) - s / 61) * amp * 0.4);
-      c.strokeStyle = `rgba(${k % 3 ? "236,226,214" : "214,74,64"},${(0.05 + k * 0.012).toFixed(3)})`;
+      c.strokeStyle = `rgba(${k % 3 ? (light ? "60,52,50" : "236,226,214") : "214,74,64"},${((0.05 + k * 0.012) * (light ? 1.4 : 1)).toFixed(3)})`;
       c.lineWidth = 1 + k * 0.15;
       c.stroke();
     }
@@ -41,7 +40,7 @@ const LOOKS = {
 export const KINDS = Object.keys(LOOKS);
 
 /** Draws the wall `kind` into `canvas` until `stop()` is called; still when motion is turned down. */
-export function live(canvas, kind) {
+export function live(canvas, kind, light = false) {
   const look = LOOKS[kind];
   if (!look) return () => {};
   const c = canvas.getContext("2d", { alpha: false }), still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -60,7 +59,7 @@ export function live(canvas, kind) {
     const now = performance.now();
     s += (now - last) / 1000 * 4;
     last = now;
-    look(c, canvas.width, canvas.height, s, stars);
+    look(c, canvas.width, canvas.height, s, stars, light);
     if (awake() && now - touched < REST) raf = setTimeout(frame, STEP);
   };
   const awake = () => !still.matches && document.visibilityState === "visible";
@@ -72,7 +71,7 @@ export function live(canvas, kind) {
     }
   };
   fit();
-  look(c, canvas.width, canvas.height, 0, stars);
+  look(c, canvas.width, canvas.height, 0, stars, light);
   wake();
   addEventListener("resize", fit);
   document.addEventListener("visibilitychange", wake);

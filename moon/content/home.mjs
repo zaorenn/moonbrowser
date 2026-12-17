@@ -8,6 +8,7 @@ const WALL = "moon.start.wall", FILE = "moon.start.wallFile", DIM = "moon.start.
 const IMG = /\.(png|jpe?g|webp|gif|avif|bmp)$/i, FILM = /\.(mp4|webm|ogv|mov|m4v)$/i;
 
 /* ── the wall ── */
+const lightTheme = () => !!window.browsingContext.topChromeWindow?.document.documentElement.hasAttribute("moon-light");
 let stop = () => {};
 export function wall() {
   stop();
@@ -17,7 +18,7 @@ export function wall() {
   if (KINDS.includes(kind)) {
     el = document.createElement("canvas");
     w.append(el);
-    stop = live(el, kind);
+    stop = live(el, kind, lightTheme());
   } else if ((kind === "image" || kind === "video") && file) {
     el = document.createElement(kind === "video" ? "video" : "img");
     el.src = PathUtils.toFileURI(file);
@@ -31,6 +32,8 @@ export function wall() {
     w.append(el);
   } else stop = () => {};
   root.toggleAttribute("walled", !!el);
+  // a picture or film of the user's own may be anything: its words are always light, with a shadow
+  root.toggleAttribute("walled-own", !!el && !KINDS.includes(kind));
   w.style.setProperty("--dim", P.getIntPref(DIM, 25) / 100);
   const b = P.getIntPref(BLUR, 0);
   w.style.setProperty("--blur", b + "px");
@@ -144,7 +147,13 @@ const watch = (_s, _t, pref) => {
   if (pref === "moon.start.sites") $("#often").hidden = !P.getBoolPref(pref, true);
 };
 P.addObserver("moon.start.", watch);
-addEventListener("unload", () => P.removeObserver("moon.start.", watch));
+// a theme turned light or dark redraws the wall in its light (after the window has taken the new look)
+const relook = () => setTimeout(wall, 60);
+P.addObserver("moon.look", relook);
+addEventListener("unload", () => {
+  P.removeObserver("moon.start.", watch);
+  P.removeObserver("moon.look", relook);
+});
 
 wall();
 clock();
