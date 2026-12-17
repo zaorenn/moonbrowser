@@ -61,6 +61,44 @@ test('when the way is cut, nothing of that space goes out directly', async () =>
   assert.equal(await f.run(() => document.documentElement.getAttribute('moon-tor')), 'failed');
 });
 
+test('the page of a space whose way is cut says so in its own words, and leads to the tunnel settings', async () => {
+  // (the helper still cannot be started: the way stays cut)
+  const ask = (name, data) => f.run(async (name, data) => {
+    const b = gBrowser.selectedBrowser;
+    for (let i = 0; i < 60; i++) {
+      try {
+        const a = b.browsingContext.currentWindowGlobal.getActor('MoonCut'), r = await a.sendQuery(name, data);
+        if (name !== 'Read' || r.title) return r;
+      } catch {}
+      await new Promise(r => setTimeout(r, 50));
+    }
+    return null;
+  }, name, data);
+  const page = await ask('Read');
+  assert.equal(page.title, 'Bu alanın yolu kapalı');
+  assert.match(page.text, /doğrudan çıkarmaz/);
+  assert.match(page.text, /moontunnel\.exe\) bulunamadı/);
+  assert.doesNotMatch(page.text, /Firefox|Mozilla|ağ yöneticin/i);
+  assert.deepEqual(page.buttons, ['open', 'settings']);
+  assert.deepEqual(page.shown, ['moon-cut']);
+  // the settings button opens the tunnel part
+  await ask('Press', 'settings');
+  assert.equal(await f.until(() => gBrowser.selectedBrowser.currentURI.spec.endsWith('settings.html#tunnel') && gBrowser.selectedBrowser.currentURI.spec), 'chrome://moon/content/settings.html#tunnel');
+});
+
+test('the words fit each way and state', async () => {
+  const w = await f.run(C => {
+    const { words } = ChromeUtils.importESModule(C), s = { name: 'Gizli', way: 'tor' };
+    return [words(s, 'a.com', { tor: 40, failed: '' }).buttons.map(b => b.id), words(s, 'a.com', { tor: -1, failed: 'no door' }).text.join(' '), words(s, 'a.com', { tor: 100, failed: '' }).title,
+      words({ name: 'K', way: 'tunnel' }, 'a.com', {}, null).title, words({ name: 'K', way: 'tunnel' }, 'a.com', {}, { host: '10.0.0.2', port: 1080 }).text[0]];
+  }, M('cut-parent'));
+  assert.deepEqual(w[0], ['open', 'settings']);
+  assert.match(w[1], /Tor açılamadı: no door/);
+  assert.equal(w[2], 'Tor a.com sitesine ulaşamadı');
+  assert.equal(w[3], 'Bu alanın yolu girilmedi');
+  assert.match(w[4], /10\.0\.0\.2 \(port 1080\)/);
+});
+
 test('a space with a way of its own goes through the proxy one gives, and nowhere without one', async () => {
   const id = await f.run(S => ChromeUtils.importESModule(S).add('Kendi', { way: 'tunnel' }).id, M('spaces'));
   const n = how.length;

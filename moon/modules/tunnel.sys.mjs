@@ -12,6 +12,7 @@
 import { spaces, onSpaces } from "resource://moon/spaces.sys.mjs";
 import { answers } from "resource://moon/bridge.sys.mjs";
 import { windows } from "resource://moon/window.sys.mjs";
+import { t } from "resource://moon/text.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -91,7 +92,9 @@ function openDoor() {
     return { host, port };
   })().catch(e => {
     door = null;
-    state.failed = String(e.message ?? e);
+    const why = String(e.message ?? e);
+    // (what the engine says when the helper is not there is said plainly)
+    state.failed = /does not exist|not executable/.test(why) ? t("tunnelMissing") : why;
     tell();
     throw e;
   }));
@@ -159,5 +162,12 @@ export function start() {
   // filters are asked in the order of their places; the last place has the last word, so nothing else (an add-on) can send such a space out directly
   PPS().registerChannelFilter(filter, 4e9);
   answers.tunnel = () => ({ ...state, own: !!proxy() });
+  // a page that could not be had, in such a space, says why in its own words
+  ChromeUtils.registerWindowActor("MoonCut", {
+    parent: { esModuleURI: "resource://moon/cut-parent.sys.mjs" },
+    child: { esModuleURI: "resource://moon/cut-child.sys.mjs", events: { DOMContentLoaded: {} } },
+    matches: ["about:neterror?*", "about:httpsonlyerror?*"],
+    messageManagerGroups: ["browsers"],
+  });
   Services.obs.addObserver(() => proc?.kill?.(), "quit-application-granted");
 }
