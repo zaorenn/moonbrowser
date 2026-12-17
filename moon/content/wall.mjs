@@ -3,6 +3,40 @@
  * and none at all while the page is not seen, motion is turned down, or no one has touched it for two minutes. Nothing here is anyone else's picture.
  */
 const LOOKS = {
+  // silk: great soft lights of colour drifting slowly over one another, as on a phone's lock screen
+  silk(c, w, h, s, _stars, light) {
+    c.fillStyle = light ? "#f8f1ec" : "#0d0709";
+    c.fillRect(0, 0, w, h);
+    const blobs = light
+      ? [["247,190,184", 0.9], ["226,206,240", 0.85], ["252,222,196", 0.8], ["214,226,246", 0.7], ["240,168,160", 0.55]]
+      : [["178,18,42", 0.75], ["82,28,92", 0.7], ["210,84,46", 0.45], ["28,40,84", 0.65], ["120,10,30", 0.6]];
+    for (const [k, [rgb, a]] of blobs.entries()) {
+      const x = w * (0.5 + 0.38 * Math.sin(s / (47 + k * 13) + k * 1.9)), y = h * (0.5 + 0.36 * Math.cos(s / (59 + k * 11) + k * 2.7));
+      const r = Math.max(w, h) * (0.42 + 0.08 * Math.sin(s / 33 + k));
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${rgb},${a})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }
+  },
+  // dusk: the sky just after the sun has gone, its light turning slowly round the horizon
+  dusk(c, w, h, s, stars, light) {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    for (const [at, dark, pale] of [[0, "#0b0a18", "#e9e6f3"], [0.55, "#3a1630", "#f6dcd8"], [0.82, "#a8323a", "#fbd2b8"], [1, "#e2733e", "#fde7c9"]]) g.addColorStop(at, light ? pale : dark);
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    const x = w * (0.5 + 0.3 * Math.sin(s / 120)), glow = c.createRadialGradient(x, h * 1.05, 0, x, h * 1.05, h * 0.9);
+    glow.addColorStop(0, light ? "rgba(255,236,214,.9)" : "rgba(255,170,110,.45)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = glow;
+    c.fillRect(0, 0, w, h);
+    if (!light) for (const st of stars.slice(0, 50)) {
+      const a = (0.3 + 0.7 * Math.abs(Math.sin(s / st.t + st.p))) * st.b * 0.7;
+      c.fillStyle = `rgba(240,236,230,${a.toFixed(3)})`;
+      c.fillRect(st.x * w, st.y * h * 0.5, 1, 1);
+    }
+  },
   // a night sky: a deep wash, slow stars and the glow of a moon that is not there yet
   // (in a light theme: a pale dawn, the stars become slow motes of dust)
   moonlit(c, w, h, s, stars, light) {

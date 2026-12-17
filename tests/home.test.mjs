@@ -90,12 +90,16 @@ test('six layouts and three more live walls: each is picked from the card and he
       out[l] = [P.getStringPref('moon.start.layout'), d.documentElement.getAttribute('layout'), shown('#greet'), shown('#moon'), shown('#clock'), shown('#groove'),
         d.querySelector(`#layouts [data-layout="${l}"]`).getAttribute('aria-checked')];
     }
+    d.querySelector('#layouts [data-layout="shelf"]').click(); await wait();
+    const W = d.getElementById('widgets'), cal = W.querySelector('.days');
+    out.widgets = { shown: !W.hidden && W.querySelectorAll('.widget').length === 3, ticks: W.querySelectorAll('.dial line.tick, .dial line.mark').length,
+      days: cal.querySelectorAll('span:not(:empty)').length === new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(), today: cal.querySelectorAll('.today').length, moon: !!W.querySelector('.orb .lit').getAttribute('d') };
     // the groove stays inside the card's glass
     d.querySelector('#layouts [data-layout="card"]').click(); await wait();
     const m = d.querySelector('main').getBoundingClientRect(), g = d.getElementById('groove').getBoundingClientRect();
     out.inside = g.left >= m.left && g.right <= m.right;
     const walls = {};
-    for (const k of ['aurora', 'dune', 'ember']) {
+    for (const k of ['silk', 'dusk', 'aurora', 'dune', 'ember']) {
       d.querySelector(`#walls [data-kind="${k}"]`).click(); await wait();
       const c = d.querySelector('#wall canvas'), px = c?.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       // drawn, and not one flat colour
@@ -107,7 +111,9 @@ test('six layouts and three more live walls: each is picked from the card and he
     P.clearUserPref('moon.start.layout');
     return { buttons, ...out };
   });
-  assert.deepEqual(r.buttons, ['moon', 'clock', 'bare', 'greet', 'board', 'card']);
+  assert.deepEqual(r.buttons, ['shelf', 'moon', 'clock', 'bare', 'greet', 'board', 'card']);
+  assert.deepEqual(r.shelf, ['shelf', 'shelf', false, false, true, true, 'true']);
+  assert.deepEqual(r.widgets, { shown: true, ticks: 12, days: true, today: 1, moon: true });
   //               pref      attr      greet  moon   clock  groove checked
   assert.deepEqual(r.moon, ['moon', 'moon', false, true, true, true, 'true']);
   assert.deepEqual(r.clock, ['clock', 'clock', false, false, true, true, 'true']);
@@ -116,5 +122,5 @@ test('six layouts and three more live walls: each is picked from the card and he
   assert.deepEqual(r.board, ['board', 'board', false, true, true, true, 'true']);
   assert.deepEqual(r.card, ['card', 'card', false, false, true, true, 'true']);
   assert.equal(r.inside, true);
-  assert.deepEqual(r.walls, { aurora: true, dune: true, ember: true });
+  assert.deepEqual(r.walls, { silk: true, dusk: true, aurora: true, dune: true, ember: true });
 });

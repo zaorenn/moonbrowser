@@ -74,9 +74,50 @@ function label(host) {
   } catch {}
   return b;
 }
+/** A hue of its own for each site, so a site without a sign still has a face one knows. */
+const hue = host => [...host].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+/**
+ * A site's sign: the one the browser keeps, else asked once from the site itself (its large touch icon first, then its favicon) and
+ * kept with the history, never from anyone else's icon service. Large ones fill the stone; small ones sit on a pane of light.
+ */
+const asked = new Set();
+async function fetchIcon(url, host) {
+  // (asked the way the site itself is visited)
+  const at = new URL(url).protocol + "//" + host;
+  if (asked.has(host) || !P.getBoolPref("moon.start.icons", true)) return null;
+  asked.add(host);
+  for (const path of ["/apple-touch-icon.png", "/favicon.ico"]) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 4000);
+    try {
+      const r = await fetch(at + path, { credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal });
+      const type = r.headers.get("content-type") ?? "";
+      if (!r.ok || !/^image\//.test(type)) continue;
+      const blob = await r.blob();
+      if (!blob.size || blob.size > 300000) continue;
+      const data = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(blob); });
+      await PlacesUtils.favicons.setFaviconForPage(Services.io.newURI(url), Services.io.newURI(at + path), Services.io.newURI(data));
+      return data;
+    } catch {
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
 function face(url, host) {
-  const i = el(document, "i", {}, el(document, "b", {}, (host.replace(/^(m|www|web)\./, "")[0] ?? "?").toLocaleUpperCase()));
-  PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(url), 64).then(f => f && i.replaceChildren(el(document, "img", { src: f.dataURI?.spec ?? "page-icon:" + url, alt: "" }))).catch(() => {});
+  const i = el(document, "i", { style: `--h:${hue(host)}` }, el(document, "b", {}, (host.replace(/^(m|www|web)\./, "")[0] ?? "?").toLocaleUpperCase()));
+  const show = src => {
+    const img = el(document, "img", { src, alt: "" });
+    img.addEventListener("load", () => {
+      i.toggleAttribute("full", img.naturalWidth >= 96);
+      i.replaceChildren(img);
+      i.setAttribute("pictured", "");
+    }, { once: true });
+  };
+  PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(url), 128)
+    .then(f => (f ? f.dataURI?.spec ?? "page-icon:" + url : fetchIcon(url, host)))
+    .then(src => src && show(src))
+    .catch(() => {});
   return i;
 }
 if (P.getBoolPref("moon.start.sites", true)) {

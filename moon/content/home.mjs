@@ -12,7 +12,7 @@ const lightTheme = () => !!window.browsingContext.topChromeWindow?.document.docu
 let stop = () => {};
 export function wall() {
   stop();
-  const kind = P.getStringPref(WALL, "moonlit"), w = $("#wall"), file = P.getStringPref(FILE, "");
+  const kind = P.getStringPref(WALL, "silk"), w = $("#wall"), file = P.getStringPref(FILE, "");
   w.replaceChildren();
   let el = null;
   if (KINDS.includes(kind)) {
@@ -63,13 +63,96 @@ export async function keep(path, kind) {
 }
 
 /* ── the layout: where the clock, the moon, the groove and the sites stand ── */
-const LAYOUTS = ["moon", "clock", "bare", "greet", "board", "card"];
+const LAYOUTS = ["shelf", "moon", "clock", "bare", "greet", "board", "card"];
 export function layout() {
-  const l = P.getStringPref("moon.start.layout", "moon");
+  const l = P.getStringPref("moon.start.layout", "shelf");
   root.setAttribute("layout", LAYOUTS.includes(l) ? l : "moon");
   for (const x of document.querySelectorAll("#layouts button")) x.setAttribute("aria-checked", x.dataset.layout === root.getAttribute("layout"));
   greet();
+  shelf();
 }
+
+/* ── the showcase: a clock with hands, this month, tonight's moon, on panes of glass; the sites in a dock that swells under the hand ── */
+const { phase, shape, named } = ChromeUtils.importESModule("resource://moon/moon.sys.mjs");
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag, a = {}) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+  return e;
+}
+let ticking = 0;
+function shelf() {
+  const box = $("#widgets"), on = root.getAttribute("layout") === "shelf";
+  box.hidden = !on;
+  clearTimeout(ticking);
+  if (!on) return void box.replaceChildren();
+  if (!box.firstChild) {
+    // the clock: twelve marks, three hands
+    const face = svg("svg", { viewBox: "0 0 100 100", class: "dial" });
+    for (let k = 0; k < 12; k++) face.append(svg("line", { x1: 50, y1: k % 3 ? 9 : 7, x2: 50, y2: k % 3 ? 13 : 15, transform: `rotate(${k * 30} 50 50)`, class: k % 3 ? "tick" : "mark" }));
+    face.append(svg("line", { x1: 50, y1: 50, x2: 50, y2: 27, class: "h" }), svg("line", { x1: 50, y1: 56, x2: 50, y2: 16, class: "m" }), svg("line", { x1: 50, y1: 60, x2: 50, y2: 12, class: "s" }), svg("circle", { cx: 50, cy: 50, r: 2.6, class: "pin" }));
+    const cal = document.createElement("div");
+    cal.className = "cal";
+    const moon = svg("svg", { viewBox: "0 0 100 100", class: "orb" });
+    moon.append(svg("circle", { cx: 50, cy: 50, r: 40, class: "dark" }), svg("path", { class: "lit" }));
+    const name = document.createElement("b");
+    box.append(...[[face, "w-clock"], [cal, "w-cal"], [moon, "w-moon", name]].map(([x, c, more], i) => {
+      const w = document.createElement("div");
+      w.className = "widget " + c;
+      w.style.setProperty("--i", i);
+      w.append(x);
+      if (more) w.append(more);
+      return w;
+    }));
+  }
+  const tick = () => {
+    const now = new Date(), s = now.getSeconds() + now.getMilliseconds() / 1000, m = now.getMinutes() + s / 60, h = (now.getHours() % 12) + m / 60;
+    for (const [c, deg] of [["h", h * 30], ["m", m * 6], ["s", s * 6]]) box.querySelector(`.dial .${c}`).setAttribute("transform", `rotate(${deg.toFixed(2)} 50 50)`);
+    // the month, Monday first; today lit
+    const cal = box.querySelector(".cal"), key = now.toDateString();
+    if (cal.dataset.day !== key) {
+      cal.dataset.day = key;
+      const first = new Date(now.getFullYear(), now.getMonth(), 1), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
+      const head = document.createElement("header");
+      head.append(Object.assign(document.createElement("b"), { textContent: now.toLocaleDateString(undefined, { month: "long" }) }), Object.assign(document.createElement("span"), { textContent: now.toLocaleDateString(undefined, { weekday: "long" }) }));
+      const grid = document.createElement("div");
+      grid.className = "days";
+      for (let k = 0; k < 7; k++) grid.append(Object.assign(document.createElement("i"), { textContent: new Date(2024, 0, 1 + k).toLocaleDateString(undefined, { weekday: "narrow" }) }));
+      for (let k = 0; k < lead; k++) grid.append(document.createElement("span"));
+      for (let d = 1; d <= days; d++) {
+        const x = Object.assign(document.createElement("span"), { textContent: d });
+        if (d === now.getDate()) x.className = "today";
+        grid.append(x);
+      }
+      cal.replaceChildren(head, grid);
+      const p = phase();
+      box.querySelector(".orb .lit").setAttribute("d", shape(p, 50, 40));
+      box.querySelector(".w-moon b").textContent = t("phases").split("|")[named(p)];
+    }
+    // the second hand sweeps at four steps a second while the page is seen, and rests with it
+    ticking = setTimeout(tick, document.visibilityState === "visible" ? 250 : 60000);
+  };
+  tick();
+}
+document.addEventListener("visibilitychange", () => root.getAttribute("layout") === "shelf" && (clearTimeout(ticking), shelf()));
+
+/* the dock swells under the hand, as on a Mac; elsewhere the stones catch the light where the hand is */
+const often = $("#often");
+often.addEventListener("pointermove", e => {
+  const a = e.target.closest?.("a > i");
+  if (a) {
+    const r = a.getBoundingClientRect();
+    a.style.setProperty("--mx", ((e.clientX - r.left) / r.width) * 100 + "%");
+    a.style.setProperty("--my", ((e.clientY - r.top) / r.height) * 100 + "%");
+  }
+  if (root.getAttribute("layout") !== "shelf") return;
+  for (const x of often.querySelectorAll("a")) {
+    const r = x.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+    x.style.setProperty("--swell", (1 + 0.55 * Math.max(0, 1 - d / 150)).toFixed(3));
+  }
+});
+often.addEventListener("pointerleave", () => { for (const x of often.querySelectorAll("a")) x.style.setProperty("--swell", 1); });
+
 function greet() {
   const h = new Date().getHours();
   $("#greet").textContent = t("greet").split("|")[h < 5 ? 0 : h < 12 ? 1 : h < 18 ? 2 : 3];
@@ -144,7 +227,7 @@ $("#layouts").append(...LAYOUTS.map(l => {
   b.addEventListener("click", () => P.setStringPref("moon.start.layout", l));
   return b;
 }));
-$("#walls").append(...["stone", "moonlit", "tide", "aurora", "dune", "ember", "image", "video"].map(kind => {
+$("#walls").append(...["silk", "dusk", "moonlit", "aurora", "tide", "dune", "ember", "stone", "image", "video"].map(kind => {
   const b = document.createElement("button");
   b.dataset.kind = kind;
   b.setAttribute("role", "radio");

@@ -6,7 +6,7 @@ main { width: min(680px, 100vw - 64px); display: grid; justify-items: center; ga
 #moon svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--moon-ink) 14%, transparent)); }
 #moon path.lit { fill: var(--moon-ink); }
 #moon g.sea { fill: var(--moon-canvas); opacity: .09; }
-@keyframes rise { from { transform: translateY(56px); opacity: 0; } }
+@keyframes rise { from { transform: translateY(40px) scale(.97); opacity: 0; filter: blur(14px); } }
 #night { margin: 0; display: grid; justify-items: center; gap: 1px; min-height: 44px; }
 #night b { font-weight: 600; font-size: 15px; }
 #night span { color: var(--moon-ink3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -165,3 +165,81 @@ html[moon-light] #walls [data-kind="dune"] i { background-image: radial-gradient
 html[moon-light] #walls [data-kind="ember"] i { background-image: radial-gradient(circle at 30% 60%, #c8282c99 1px, transparent 1.6px), radial-gradient(circle at 62% 40%, #c8282c99 1px, transparent 1.6px), radial-gradient(ellipse 70% 50% at 50% 115%, #e0242c33, transparent 70%), linear-gradient(#f6f3f1, #f6e4df); }
 html[layout="card"] #often { grid-template-columns: repeat(4, 1fr); }
 html[walled][moon-light] #groove { box-shadow: var(--moon-raise-2), 0 0 0 1px color-mix(in srgb, var(--moon-ink) 12%, transparent); }
+
+/* ── a site's face: its own sign when it has one, filling the stone when it is large; a monogram of its own colour when not ── */
+#often a > i { position: relative; overflow: hidden; isolation: isolate; }
+#often a > i:not([pictured]) { background: linear-gradient(150deg, hsl(var(--h) 62% 58%), hsl(calc(var(--h) + 28) 70% 38%)); box-shadow: var(--moon-raise-2), inset 0 1px 0 #ffffff47; }
+#often a > i:not([pictured]) b { color: #fff; text-shadow: 0 1px 2px #0005; }
+html[moon-light] #often a > i:not([pictured]) { background: linear-gradient(150deg, hsl(var(--h) 70% 72%), hsl(calc(var(--h) + 28) 62% 54%)); }
+#often a > i[pictured] { background: #fbfaf9; }
+#often a > i[full] img { width: 100%; height: 100%; border-radius: 0; object-fit: cover; }
+#often a > i:not([full]) img { width: 26px; height: 26px; }
+/* the light catches where the hand is */
+#often a > i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 260ms;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), #ffffff73, transparent 62%); mix-blend-mode: soft-light; }
+#often a:hover > i::after { opacity: 1; }
+
+/* the clock in light that fades into the wall */
+#clock time { background: linear-gradient(180deg, var(--moon-ink) 35%, color-mix(in srgb, var(--moon-ink) 58%, transparent)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+
+/* ── the showcase ── */
+html[layout="shelf"] :is(#moon, #night, #greet) { display: none; }
+html[layout="shelf"] main { width: min(760px, 100vw - 64px); gap: 26px; padding-bottom: 150px; }
+html[layout="shelf"] #clock time { font-weight: 600; font-size: clamp(64px, 8vw, 92px); letter-spacing: -.045em; }
+html[layout="shelf"] #clock span { font-size: 14px; font-weight: 500; letter-spacing: .01em; }
+html[layout="shelf"] #groove { width: min(620px, 100%); height: 54px; border-radius: 27px; }
+#widgets { display: grid; grid-template-columns: repeat(3, 172px); gap: 20px; }
+#widgets[hidden] { display: none; }
+.widget {
+  height: 172px; box-sizing: border-box; border-radius: 34px; padding: 16px; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--moon-glass2) 100%, #fff 6%), var(--moon-glass2));
+  box-shadow: var(--moon-raise-2), 0 30px 60px -30px #000b, inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent), 0 0 0 var(--moon-fine) var(--moon-rim);
+  backdrop-filter: blur(var(--moon-glass-blur, 22px)) saturate(1.6);
+  animation: rise 900ms cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 70ms + 120ms);
+  transition: transform 420ms var(--moon-spring, ease-out);
+}
+.widget:hover { transform: translateY(-3px) scale(1.015); }
+.w-clock { display: grid; place-items: center; padding: 12px; }
+.dial { width: 100%; height: 100%; overflow: visible; }
+.dial .tick { stroke: var(--moon-ink3); stroke-width: 1.2; stroke-linecap: round; }
+.dial .mark { stroke: var(--moon-ink); stroke-width: 2.4; stroke-linecap: round; }
+.dial .h { stroke: var(--moon-ink); stroke-width: 4.2; stroke-linecap: round; }
+.dial .m { stroke: var(--moon-ink); stroke-width: 2.8; stroke-linecap: round; }
+.dial .s { stroke: var(--moon-acc); stroke-width: 1.2; stroke-linecap: round; transition: transform 240ms cubic-bezier(.4,2.2,.5,1); }
+.dial .pin { fill: var(--moon-acc); stroke: var(--moon-glass2); stroke-width: 1.4; }
+.w-cal header { display: flex; justify-content: space-between; align-items: baseline; margin: 0 2px 8px; }
+.w-cal header b { color: var(--moon-acc); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.w-cal header span { font-size: 11px; color: var(--moon-ink3); }
+.w-cal .days { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; font: 600 10.5px/17px "Segoe UI Variable Text", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; color: var(--moon-ink2); }
+.w-cal .days i { font-style: normal; color: var(--moon-ink3); font-size: 9.5px; }
+.w-cal .days .today { color: var(--moon-on-acc, #fff); background: var(--moon-acc); border-radius: 50%; width: 17px; justify-self: center; box-shadow: 0 2px 8px -2px var(--moon-acc); }
+.w-moon { display: grid; justify-items: center; align-content: center; gap: 10px; background: radial-gradient(circle at 50% 38%, #ffffff12, transparent 60%), linear-gradient(160deg, #1b1a22, #0b0a0f); }
+.orb { width: 96px; height: 96px; filter: drop-shadow(0 0 16px #ece2d640); }
+.orb .dark { fill: #ffffff10; }
+.orb .lit { fill: #f1ebe3; }
+.w-moon b { color: #ece6df; font-size: 12.5px; font-weight: 600; }
+/* the dock: a pane of glass at the foot of the page; each sign swells as the hand passes */
+html[layout="shelf"] #often {
+  position: fixed; left: 50%; bottom: 26px; translate: -50% 0; width: auto; max-width: calc(100vw - 140px); margin: 0;
+  display: flex; gap: 6px; align-items: end; padding: 10px 12px; border-radius: 28px;
+  background: var(--moon-glass2); backdrop-filter: blur(var(--moon-glass-blur, 22px)) saturate(1.6);
+  box-shadow: var(--moon-raise-2), 0 24px 50px -24px #000c, inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent), 0 0 0 var(--moon-fine) var(--moon-rim);
+  animation: dock 800ms cubic-bezier(.2,.8,.2,1) 260ms backwards;
+}
+html[layout="shelf"] #often a { padding: 0; gap: 0; animation: none; position: relative; }
+html[layout="shelf"] #often a > i { width: 52px; height: 52px; border-radius: 14px; transform-origin: 50% 100%; transform: scale(var(--swell, 1)); margin-inline: calc((var(--swell, 1) - 1) * 18px); transition: transform 160ms ease-out, margin 160ms ease-out; }
+html[layout="shelf"] #often a:hover > i { transform: scale(var(--swell, 1)); }
+html[layout="shelf"] #often span { position: absolute; bottom: calc(100% + 22px); left: 50%; translate: -50% 4px; padding: 4px 9px; border-radius: 8px; font-size: 11.5px; color: var(--moon-ink); background: var(--moon-glass2); box-shadow: var(--moon-raise-1); opacity: 0; pointer-events: none; transition: opacity 140ms, translate 200ms; backdrop-filter: blur(14px); max-width: none; }
+html[layout="shelf"] #often a:hover span { opacity: 1; translate: -50% 0; }
+@keyframes dock { from { translate: -50% 120px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .widget, html[layout="shelf"] #often { animation: none; } }
+#layouts [data-layout="shelf"] b:nth-child(1) { top: 12%; width: 30%; height: 12%; }
+#layouts [data-layout="shelf"] b:nth-child(2) { top: 34%; width: 52%; height: 20%; aspect-ratio: auto; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--moon-ink3) 0 30%, transparent 30% 35%); }
+#layouts [data-layout="shelf"] b:nth-child(3) { top: 62%; width: 50%; height: 7%; }
+#layouts [data-layout="shelf"] b:nth-child(4) { top: 80%; width: 40%; height: 10%; border-radius: 3px; }
+#walls [data-kind="silk"] i { background-image: radial-gradient(circle at 30% 35%, #b2122acc, transparent 60%), radial-gradient(circle at 75% 60%, #521c5cbb, transparent 60%), radial-gradient(circle at 55% 90%, #d2542e77, transparent 55%), linear-gradient(#0d0709, #0d0709); }
+#walls [data-kind="dusk"] i { background-image: linear-gradient(#0b0a18, #3a1630 55%, #a8323a 82%, #e2733e); }
+html[moon-light] #walls [data-kind="silk"] i { background-image: radial-gradient(circle at 30% 35%, #f7beb8, transparent 60%), radial-gradient(circle at 75% 60%, #e2cef0, transparent 60%), radial-gradient(circle at 55% 90%, #fcdec4, transparent 55%), linear-gradient(#f8f1ec, #f8f1ec); }
+html[moon-light] #walls [data-kind="dusk"] i { background-image: linear-gradient(#e9e6f3, #f6dcd8 55%, #fbd2b8 82%, #fde7c9); }
+#walls { grid-template-columns: repeat(4, 1fr); }
+#layouts { grid-template-columns: repeat(4, 1fr); }

@@ -114,7 +114,7 @@ export const DEFAULTS = {
   "moon.gap": 8,
   "moon.start.sites": true,
   "moon.start.moon": true,
-  "moon.start.layout": "moon",
+  "moon.start.layout": "shelf",
   "moon.palette": true,
   "moon.vpn.on": false,
   "moon.vpn.way": "tor",

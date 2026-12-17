@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: page-icon: moz-page-thumb: moz-extension: file: data: blob:; media-src file: blob:; style-src chrome: 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; connect-src https: http:; img-src chrome: resource: page-icon: moz-page-thumb: moz-extension: file: data: blob:; media-src file: blob:; style-src chrome: 'unsafe-inline'">
 <link rel="icon" href="chrome://moon/content/brand/icon32.png">
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="start.css">
@@ -21,6 +21,7 @@
     <button id="engine" aria-haspopup="menu"><img alt=""></button>
     <button id="ask"><span></span><kbd>Ctrl</kbd><kbd>L</kbd></button>
   </div>
+  <section id="widgets" hidden></section>
   <div id="engines" popover="auto" role="menu"></div>
   <nav id="often"></nav>
 </main>
