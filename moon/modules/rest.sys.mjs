@@ -1,0 +1,82 @@
+/**
+ * Rest: tabs nobody looks at give their memory back. How long ago a tab was used shows on its stone (motion.css), and a tab that rests
+ * keeps its place, its scroll and what was typed; it wakes when it is opened. Never the page in front, one that plays, records, shares,
+ * or asks before it is left.
+ */
+import { onWindow, windows } from "resource://moon/window.sys.mjs";
+import { answers, on } from "resource://moon/bridge.sys.mjs";
+
+const MIN = 60000, pref = Services.prefs;
+let timer = null;
+
+const host = t => {
+  try {
+    return t.linkedBrowser.currentURI.host;
+  } catch {
+    return "";
+  }
+};
+const awake = t => !t.hasAttribute("pending") && !!t.linkedPanel;
+const age = t => (t.selected ? 0 : Date.now() - t.lastAccessed);
+export function busy(t) {
+  const b = t.linkedBrowser, kept = pref.getStringPref("moon.rest.keep", "").split(/[\s,]+/).filter(Boolean), h = host(t);
+  return t.selected || t.closing || t.hasAttribute("soundplaying") || t.hasAttribute("pictureinpicture") || t.hasAttribute("busy") || b._sharingState?.webRTC?.sharing || t.splitview?.hasActiveTab
+    || b.currentURI.schemeIs("about") || kept.some(k => h === k || h.endsWith("." + k)) || b.browsingContext?.currentWindowGlobal?.hasActivePeerConnections?.();
+}
+async function rest(w, t) {
+  if (busy(t) || !awake(t)) return false;
+  await w.gBrowser.prepareDiscardBrowser(t);
+  return !busy(t) && awake(t) && w.gBrowser.discardBrowser(t);
+}
+async function all(filter = () => true) {
+  let n = 0;
+  for (const w of windows()) for (const t of [...w.gBrowser.tabs]) if (filter(t) && (await rest(w, t))) n++;
+  return n;
+}
+export async function memory() {
+  const p = await ChromeUtils.requestProcInfo(), kids = p.children.reduce((a, c) => a + c.memory, 0);
+  return { total: p.memory + kids, processes: p.children.length + 1, pages: p.children.filter(c => c.type.startsWith("web")).length };
+}
+
+/** Once a minute while there is something to rest; the engine's own timer wakes nothing else. */
+async function look() {
+  const minutes = Math.max(1, pref.getIntPref("moon.rest.minutes", 20)), on = pref.getBoolPref("moon.rest.on", true);
+  const open = [];
+  for (const w of windows())
+    for (const t of w.gBrowser.tabs) {
+      const a = age(t), d = a > 60 * MIN ? "2" : a > 15 * MIN ? "1" : "0";
+      if (t.getAttribute("moon-depth") !== d) t.setAttribute("moon-depth", d);
+      if (awake(t) && !t.selected) open.push([a, w, t]);
+    }
+  if (!on) return;
+  // (a pinned tab is one that is wanted often: it stays three times as long)
+  for (const [a, w, t] of open) if (a > minutes * MIN * (t.pinned ? 3 : 1)) await rest(w, t);
+  const most = pref.getIntPref("moon.rest.budget", 1500) * 1048576;
+  if (!most || open.length < 2) return;
+  let { total } = await memory();
+  for (const [a, w, t] of open.sort((x, y) => y[0] - x[0])) {
+    if (total <= most || a < 2 * MIN) break;
+    if (await rest(w, t)) ({ total } = await memory());
+  }
+}
+
+export function start() {
+  on("rest", () => all());
+  answers.rest = async () => {
+    const before = (await memory()).total, tabs = await all();
+    Services.obs.notifyObservers(null, "memory-pressure", "heap-minimize");
+    return { tabs, freed: Math.max(0, before - (await memory()).total) };
+  };
+  answers.memory = memory;
+  onWindow(w => {
+    timer ??= Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+    timer.initWithCallback(() => look().catch(console.error), MIN, Ci.nsITimer.TYPE_REPEATING_SLACK_LOW_PRIORITY);
+    // a window put away for a while gives back what it only kept to be quick
+    let away = 0;
+    w.addEventListener("sizemodechange", () => {
+      w.clearTimeout(away);
+      if (w.windowState === w.STATE_MINIMIZED) away = w.setTimeout(() => Services.obs.notifyObservers(null, "memory-pressure", "heap-minimize"), 5 * MIN);
+    });
+  });
+}
+export { all as restAll, look };

@@ -1,0 +1,8 @@
+/* What MoonBrowser's own pages share: the same stone and glass as the window around them. */
+* { box-sizing: border-box; }
+html { height: 100%; background: var(--moon-canvas); color: var(--moon-ink); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -moz-user-select: none; scrollbar-color: var(--moon-edge) transparent; }
+body { margin: 0; min-height: 100%; background: var(--moon-grain-img); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--moon-acc2); outline-offset: 2px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; } }
