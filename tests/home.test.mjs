@@ -1,0 +1,81 @@
+// The home page: a live wall of our own or the user's picture, dimmed to taste; the engine it asks; where the browser begins.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { open } from './setup.mjs';
+
+let f;
+const dir = mkdtempSync(join(tmpdir(), 'moon-wall-')), pic = join(dir, 'duvar.png');
+// a 1×1 red picture
+writeFileSync(pic, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64'));
+before(async () => {
+  f = await open();
+  await f.chrome();
+  await f.run(() => gBrowser.selectedBrowser.fixupAndLoadURIString('chrome://moon/content/start.html', { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }));
+  await f.until(() => gBrowser.selectedBrowser.contentDocument?.querySelectorAll('#engines button').length > 0);
+});
+after(async () => { await f?.close(); });
+const page = (fn, ...a) => f.run(fn, ...a);
+
+test('the home opens on a live wall of our own, with the clock', async () => {
+  const r = await page(() => { const d = gBrowser.selectedBrowser.contentDocument, c = d.querySelector('#wall canvas'); return { walled: d.documentElement.hasAttribute('walled'), w: c?.width, full: d.documentElement.clientWidth, clock: d.querySelector('#clock time').textContent }; });
+  assert.equal(r.walled, true);
+  assert.ok(r.w > 0 && r.w <= Math.ceil(r.full / 4) + 1, `drawn small and stretched: ${r.w} of ${r.full}`);
+  assert.match(r.clock, /^\d{1,2}[:.]\d{2}/);
+});
+
+test('every wall can be picked, dimmed and softened, and a picture of the user\'s own is kept in the profile', async () => {
+  const seen = await page(async () => {
+    const d = gBrowser.selectedBrowser.contentDocument, out = {}, P = Services.prefs, wait = () => new Promise(r => setTimeout(r, 120));
+    d.querySelector('#walls [data-kind="tide"]').click(); await wait();
+    out.tide = [P.getStringPref('moon.start.wall'), !!d.querySelector('#wall canvas')];
+    d.querySelector('#walls [data-kind="stone"]').click(); await wait();
+    out.stone = [d.documentElement.hasAttribute('walled'), d.querySelector('#wall').children.length];
+    const dim = d.getElementById('dim'); dim.value = 60; dim.dispatchEvent(new Event('input')); await wait();
+    const blur = d.getElementById('blur'); blur.value = 8; blur.dispatchEvent(new Event('input')); await wait();
+    out.tuned = [d.getElementById('wall').style.getPropertyValue('--dim'), d.getElementById('wall').hasAttribute('blur')];
+    return out;
+  });
+  assert.deepEqual(seen.tide, ['tide', true]);
+  assert.deepEqual(seen.stone, [false, 0]);
+  assert.deepEqual(seen.tuned, ['0.6', true]);
+  const mine = await page(async pic => {
+    const d = gBrowser.selectedBrowser.contentDocument, w = d.defaultView;
+    const ok = await w.moonHome.keep(pic, 'image');
+    const no = await w.moonHome.keep(pic, 'video');
+    await new Promise(r => setTimeout(r, 200));
+    const img = d.querySelector('#wall img');
+    for (let i = 0; i < 40 && !img?.naturalWidth; i++) await new Promise(r => setTimeout(r, 50));
+    const kept = Services.prefs.getStringPref('moon.start.wallFile', '');
+    return { ok, no, kept, inProfile: kept.startsWith(PathUtils.profileDir), drawn: img?.naturalWidth };
+  }, pic);
+  assert.equal(mine.ok, true);
+  assert.equal(mine.no, false, 'a picture is not taken for a film');
+  assert.ok(mine.inProfile, mine.kept);
+  assert.equal(mine.drawn, 1);
+});
+
+test('the engine is changed from the groove, and the browser can go on where it was left', async () => {
+  const r = await page(async () => {
+    const d = gBrowser.selectedBrowser.contentDocument;
+    const { SearchService: S } = ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs');
+    const was = (await S.getDefault()).name;
+    const other = [...d.querySelectorAll('#engines button')].find(b => b.getAttribute('aria-checked') === 'false');
+    other.click();
+    for (let i = 0; i < 40 && (await S.getDefault()).name === was; i++) await new Promise(r => setTimeout(r, 50));
+    const now = (await S.getDefault()).name;
+    for (let i = 0; i < 40 && d.getElementById('engine').title !== now; i++) await new Promise(r => setTimeout(r, 50));
+    const resume = d.getElementById('resume');
+    resume.click();
+    const on = Services.prefs.getIntPref('browser.startup.page');
+    resume.click();
+    return { was, now, picked: other.textContent, shown: d.getElementById('engine').title, on, off: Services.prefs.getIntPref('browser.startup.page') };
+  });
+  assert.notEqual(r.now, r.was);
+  assert.equal(r.now, r.picked);
+  assert.equal(r.shown, r.now, 'the groove shows the new engine');
+  assert.equal(r.on, 3);
+  assert.equal(r.off, 1);
+});

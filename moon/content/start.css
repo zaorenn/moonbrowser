@@ -23,3 +23,59 @@ kbd { font: 11px/1 inherit; padding: 4px 6px; border-radius: var(--moon-r1); bac
 #often b { font: 600 18px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; color: var(--moon-ink2); }
 #often img { width: 22px; height: 22px; border-radius: 4px; }
 #often span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── the wall: a live sky or tide of our own, or the user's picture or film, dimmed and softened to taste ── */
+#wall { position: fixed; inset: 0; z-index: -1; background: var(--moon-canvas); }
+#wall > :is(canvas, img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#wall > canvas { image-rendering: auto; }
+#wall[blur] > :is(canvas, img, video) { filter: blur(var(--blur)); inset: calc(var(--blur) * -2); width: calc(100% + var(--blur) * 4); height: calc(100% + var(--blur) * 4); }
+#wall::after { content: ""; position: absolute; inset: 0; background: rgb(8 8 10 / var(--dim, 0)); }
+html[walled] { --moon-ink3: color-mix(in srgb, var(--moon-ink) 72%, transparent); }
+html[walled] :is(#night, #clock, #often a) { text-shadow: 0 1px 12px rgb(0 0 0 / .55); }
+html[walled] body { background: none; }
+
+/* the clock: thin and large, the one thing read at a glance */
+#clock { margin: 0 0 -6px; display: grid; justify-items: center; }
+#clock time { font: 200 clamp(56px, 9vw, 96px)/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; animation: rise 800ms cubic-bezier(.2,.8,.2,1) backwards; }
+#clock span { color: var(--moon-ink3); font-size: 13px; margin-top: 6px; }
+html[clocked] #night span { display: none; }
+
+/* one groove: the engine it asks on the left, a click away from another */
+#groove { width: min(560px, 100%); height: 50px; display: flex; align-items: center; border-radius: var(--moon-r4); background: var(--moon-sunk); box-shadow: var(--moon-sink-2); }
+html[walled] #groove { background: var(--moon-glass2); box-shadow: var(--moon-raise-2), 0 0 0 var(--moon-fine) var(--moon-rim); backdrop-filter: blur(var(--moon-glass-blur, 18px)); }
+#groove > #ask { width: auto; flex: 1; height: 100%; background: none; box-shadow: none; padding-inline-start: 6px; }
+#engine { all: unset; width: 34px; height: 34px; margin-inline-start: 8px; border-radius: var(--moon-r2); display: grid; place-items: center; cursor: pointer; transition: transform var(--moon-quick, 160ms); }
+#engine:hover { background: var(--moon-bump); box-shadow: var(--moon-raise-1); }
+#engine:active { transform: scale(.94); }
+#engine img { width: 18px; height: 18px; }
+#engines { margin: 0; inset: auto; padding: 6px; border: 0; border-radius: var(--moon-r3); min-width: 220px; color: var(--moon-ink); background: var(--moon-glass2); box-shadow: var(--moon-raise-2), 0 24px 60px -20px #000c, 0 0 0 var(--moon-fine) var(--moon-rim); backdrop-filter: blur(var(--moon-glass-blur, 18px)); }
+#engines:popover-open { display: grid; animation: lift 220ms var(--moon-spring, ease-out) both; }
+#engines button { all: unset; display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--moon-r2); cursor: pointer; }
+#engines button:hover, #engines button:focus-visible { background: var(--moon-bump); }
+#engines button[aria-checked="true"]::after { content: ""; margin-inline-start: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--moon-acc); }
+#engines img { width: 16px; height: 16px; }
+@keyframes lift { from { transform: translateY(6px) scale(.98); opacity: 0; } }
+
+/* tuning: a stone in the corner opens a card of glass */
+#tune { all: unset; position: fixed; right: 22px; bottom: 22px; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: var(--moon-ink2); background: var(--moon-bump); box-shadow: var(--moon-raise-2); transition: transform 420ms var(--moon-spring, ease-out); }
+#tune:hover { transform: translateY(-2px); color: var(--moon-ink); }
+#tuning { margin: 0; inset: auto 22px 74px auto; width: 320px; max-height: calc(100vh - 110px); overflow: auto; padding: 18px; border: 0; border-radius: var(--moon-r4); color: var(--moon-ink); background: var(--moon-glass2); box-shadow: var(--moon-raise-2), 0 30px 70px -24px #000c, 0 0 0 var(--moon-fine) var(--moon-rim); backdrop-filter: blur(var(--moon-glass-blur, 18px)); }
+#tuning:popover-open { display: grid; gap: 8px; animation: lift 260ms var(--moon-spring, ease-out) both; }
+#tuning h2 { margin: 0 0 4px; font: 600 15px/1.2 "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+#tuning h3 { margin: 10px 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--moon-ink3); }
+#walls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#walls button { all: unset; display: grid; gap: 6px; justify-items: center; font-size: 11.5px; color: var(--moon-ink2); cursor: pointer; }
+#walls i { width: 100%; aspect-ratio: 16 / 10; border-radius: var(--moon-r2); background: var(--moon-sunk) center / cover; box-shadow: var(--moon-sink-1); }
+#walls [data-kind="moonlit"] i { background-image: radial-gradient(circle at 72% 26%, #ece2d633, transparent 45%), linear-gradient(#07080d, #12131c 60%, #1c1416); }
+#walls [data-kind="stone"] i { background: var(--moon-canvas); background-image: var(--moon-grain-img); }
+#walls [data-kind="tide"] i { background-image: repeating-linear-gradient(170deg, transparent 0 7px, #ece2d61c 7px 8px), #0b0c10; }
+#walls [data-kind="image"] i, #walls [data-kind="video"] i { display: grid; place-items: center; }
+#walls [data-kind="image"] i::before, #walls [data-kind="video"] i::before { content: "+"; font-size: 20px; color: var(--moon-ink3); }
+#walls [aria-checked="true"] i { box-shadow: var(--moon-sink-1), 0 0 0 2px var(--moon-acc); }
+.slide, .flip { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
+.slide input { width: 150px; accent-color: var(--moon-acc); }
+.flip input { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: var(--moon-sunk); box-shadow: var(--moon-sink-1); position: relative; cursor: pointer; transition: background 200ms; }
+.flip input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--moon-ink2); box-shadow: var(--moon-raise-1); transition: transform 320ms var(--moon-spring, ease-out); }
+.flip input:checked { background: var(--moon-acc); }
+.flip input:checked::after { transform: translateX(16px); background: #fff; }
+#engine-pick { width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--moon-r2); color: var(--moon-ink); background: var(--moon-sunk); box-shadow: var(--moon-sink-1); }

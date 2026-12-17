@@ -2,19 +2,42 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: page-icon: moz-page-thumb: data:; style-src chrome: 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src chrome: resource:; img-src chrome: resource: page-icon: moz-page-thumb: moz-extension: file: data: blob:; media-src file: blob:; style-src chrome: 'unsafe-inline'">
 <link rel="icon" href="chrome://moon/content/brand/icon32.png">
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="start.css">
 <title></title>
 <script type="module" src="start.mjs"></script>
+<script type="module" src="home.mjs"></script>
 </head>
 <body>
+<div id="wall" aria-hidden="true"></div>
 <main>
+  <p id="clock"><time></time><span></span></p>
   <div id="moon" tabindex="0" role="slider"></div>
   <p id="night"><b></b><span></span></p>
-  <button id="ask"><span></span><kbd>Ctrl</kbd><kbd>L</kbd></button>
+  <div id="groove">
+    <button id="engine" aria-haspopup="menu"><img alt=""></button>
+    <button id="ask"><span></span><kbd>Ctrl</kbd><kbd>L</kbd></button>
+  </div>
+  <div id="engines" popover="auto" role="menu"></div>
   <nav id="often"></nav>
 </main>
+<button id="tune" aria-haspopup="dialog"></button>
+<section id="tuning" popover="auto" role="dialog">
+  <h2></h2>
+  <h3 data-t="wall"></h3>
+  <div id="walls" role="radiogroup"></div>
+  <label class="slide"><span data-t="dim"></span><input id="dim" type="range" min="0" max="80" step="5"></label>
+  <label class="slide"><span data-t="blur"></span><input id="blur" type="range" min="0" max="24" step="2"></label>
+  <h3 data-t="shows"></h3>
+  <label class="flip"><span data-t="clock"></span><input type="checkbox" data-pref="moon.start.clock"></label>
+  <label class="flip"><span data-t="moonShow"></span><input type="checkbox" data-pref="moon.start.moon"></label>
+  <label class="flip"><span data-t="sitesShow"></span><input type="checkbox" data-pref="moon.start.sites"></label>
+  <h3 data-t="search"></h3>
+  <select id="engine-pick"></select>
+  <h3 data-t="begin"></h3>
+  <label class="flip"><span data-t="resume"></span><input type="checkbox" id="resume"></label>
+</section>
 </body>
 </html>
