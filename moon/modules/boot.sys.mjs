@@ -2,6 +2,8 @@
 import { DEFAULTS, ONCE, FORMER } from "resource://moon/prefs.sys.mjs";
 
 /** Work that is nobody's wait: each part stands alone, and one that fails leaves the browser a browser. */
+/** How long each part took to start, in ms (for the measurements). */
+export const times = {};
 export const guard = (what, f) => (...a) => {
   try {
     const r = f(...a);
@@ -39,8 +41,15 @@ export function boot(home) {
         for (const [k, v] of Object.entries(ONCE)) setPref(user, k, v);
         user.setIntPref("moon.set", 1);
       }
-      for (const m of ["look", "window", "motion", "spaces", "tunnel", "card", "shield", "guard", "rest", "start", "bridge"])
-        guard(m, () => ChromeUtils.importESModule(`resource://moon/${m}.sys.mjs`).start())();
+      for (const m of ["look", "window", "motion", "spaces", "tunnel", "card", "shield", "guard", "rest", "start", "bridge"]) {
+        const t = ChromeUtils.now();
+        guard(m, () => {
+          const x = ChromeUtils.importESModule(`resource://moon/${m}.sys.mjs`);
+          times[m + ":import"] = Math.round((ChromeUtils.now() - t) * 10) / 10;
+          return x.start();
+        })();
+        times[m] = Math.round((ChromeUtils.now() - t) * 10) / 10;
+      }
     }),
   };
   Services.obs.addObserver(later, "profile-after-change");
