@@ -233,6 +233,27 @@ menupopup > :is(menuitem, menu) { border-radius: var(--moon-r1) !important; min-
 menupopup > :is(menuitem, menu)[_moz-menuactive]:not([disabled]) { background: var(--moon-sel) !important; color: var(--moon-ink) !important; }
 menuseparator::before { border-top-color: var(--moon-line) !important; }
 
+/* A folder of tabs (the engine's tab group) is a word engraved in the slab with a stone of its colour beside it, not a sticker; its tabs
+   hang from a fine thread of that colour. A split pair lies in one groove. */
+tab-group { --moon-fold: light-dark(var(--tab-group-color), var(--tab-group-color-invert)); }
+tab-group .tab-group-label {
+  background: none !important; color: var(--moon-ink2) !important; box-shadow: none !important; border-radius: var(--moon-r1) !important;
+  font-size: 11.5px; letter-spacing: .02em; text-align: start !important; padding-inline: 18px 6px !important; position: relative; overflow: visible !important;
+  transition: color var(--moon-quick);
+}
+tab-group .tab-group-label::before {
+  content: ""; position: absolute; inset-inline-start: 5px; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--moon-fold) 55%, white), var(--moon-fold) 70%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--moon-fold) 35%, transparent), 0 0 8px color-mix(in srgb, var(--moon-fold) 45%, transparent);
+  transition: transform 260ms var(--moon-spring);
+}
+tab-group .tab-group-label:hover { color: var(--moon-ink) !important; }
+tab-group :is(.tab-group-label, .tab-group-label-hover-highlight) { outline: none !important; border: 0 !important; box-shadow: none !important; }
+tab-group .tab-group-label:focus-visible { outline: 1.5px solid var(--moon-acc2) !important; outline-offset: 1px; }
+tab-group[collapsed] .tab-group-label::before { transform: scale(.72); }
+tab-group .tab-group-line { background-color: color-mix(in srgb, var(--moon-fold) 60%, transparent) !important; width: 1.5px !important; border-radius: 1px; }
+tab-split-view-wrapper { border-radius: var(--moon-r2) !important; background: var(--moon-sunk, transparent) !important; box-shadow: var(--moon-sink-1, none) !important; }
+
 /* A glance: the second pane of the engine's split view, lifted off the page as a card of glass over a dimmed page. */
 #moon-glance-veil, #moon-glance-bar { display: none; }
 :root[moon-glance] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels) { position: relative; }
