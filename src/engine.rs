@@ -198,7 +198,12 @@ pub fn lay(engine: &Path, moon: &Path, stamp: &str) -> io::Result<bool> {
     let inner = engine.join("moon");
     let _ = fs::remove_dir_all(&inner);
     fs::create_dir_all(&inner)?;
-    for d in ["chrome.manifest", "modules", "content", "l10n"] {
+    let parts: &[&str] = if moon.join("moon.jar").is_file() {
+        &["chrome.manifest", "moon.jar", "l10n"]
+    } else {
+        &["chrome.manifest", "modules", "content", "l10n"]
+    };
+    for d in parts {
         copy(&moon.join(d), &inner.join(d))?;
     }
     fs::write(mark, stamp)?;
@@ -328,6 +333,27 @@ mod tests {
         assert!(!lay(&engine, &moon, "0.3.0").unwrap());
         assert!(lay(&engine, &moon, "0.3.1").unwrap());
         fs::remove_dir_all(engine).unwrap();
+    }
+
+    #[test]
+    fn the_interface_is_laid_from_a_jar() {
+        let (engine, moon) = (temp("engine-jar"), temp("moon-jar"));
+        fs::create_dir_all(moon.join("engine")).unwrap();
+        for f in ["moon-loader.js", "moon.cfg", "policies.json", "main-window.ico"] {
+            fs::write(moon.join("engine").join(f), f).unwrap();
+        }
+        fs::write(moon.join("chrome.manifest"), "content moon jar:moon.jar!/content/\n").unwrap();
+        fs::write(moon.join("moon.jar"), "PK").unwrap();
+        fs::create_dir_all(moon.join("l10n/tr")).unwrap();
+        fs::write(moon.join("l10n/tr/a.ftl"), "a = b\n").unwrap();
+        assert!(lay(&engine, &moon, "0.3.0").unwrap());
+        for f in ["moon/chrome.manifest", "moon/moon.jar", "moon/l10n/tr/a.ftl"] {
+            assert!(engine.join(f).is_file(), "{f}");
+        }
+        assert!(!engine.join("moon/modules").exists());
+        assert!(!engine.join("moon/content").exists());
+        fs::remove_dir_all(engine).unwrap();
+        fs::remove_dir_all(moon).unwrap();
     }
 
     #[test]
