@@ -52,7 +52,7 @@ pub fn here(root: &Path) -> Vec<Engine> {
             (!name.starts_with('.') && dir.join("firefox.exe").is_file() && dir.join(LAID).is_file()).then(|| Engine { dir, version: version.into(), locale: locale.into() })
         })
         .collect();
-    l.sort_by(|a, b| rank(&b.version).cmp(&rank(&a.version)));
+    l.sort_by_key(|e| std::cmp::Reverse(rank(&e.version)));
     l
 }
 
