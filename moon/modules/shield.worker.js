@@ -184,12 +184,18 @@ function read(lists) {
   const boxes = Array.from({ length: BOXES }, () => null);
   for (const [d, v] of site) (boxes[box(d)] ??= {})[d] = v;
   const css = attr.filter(s => !notAny.has(s)).map(s => `${s}{display:none!important}`).join("\n");
-  return { net: net.join("\n"), boxes: boxes.map(b => (b ? JSON.stringify(b) : "")), any: [...any], css, pops: [...pops], sites: site.size };
+  // what is sent back is laid out to be kept small: the network rules as the bytes the engine reads (the browser writes them to disk
+  // and keeps nothing), and the hiding rules that hang on a class or an id as one text with a table to find each by its name
+  const bytes = new TextEncoder().encode("! MoonBrowser\n" + net.join("\n") + "\n");
+  // name \x01 selector \x02 selector … \n, one name a line
+  const anyText = Array.from(any, ([k, l]) => k + "\x01" + l.join("\x02") + "\n").join("");
+  return { net: bytes, rules: net.length, boxes: boxes.map(b => (b ? JSON.stringify(b) : "")), any: anyText, css, pops: [...pops], sites: site.size };
 }
 
 self.onmessage = ({ data }) => {
   try {
-    self.postMessage({ id: data.id, out: read(data.lists) });
+    const out = read(data.lists);
+    self.postMessage({ id: data.id, out }, [out.net.buffer]);
   } catch (e) {
     self.postMessage({ id: data.id, error: String(e) + e.stack });
   }

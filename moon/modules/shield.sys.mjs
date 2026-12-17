@@ -28,7 +28,7 @@ export const LISTS = [
 ];
 const ENGINE = "privacy.trackingprotection.content.protection.", NAMES = ["disconnect-tracker-base"];
 
-let worker = null, service = null, net = "", any = new Map(), pops = new Set(), asked = 0;
+let worker = null, service = null, any = null, pops = new Set(), asked = 0;
 const calls = new Map(), counts = new WeakMap(), heard = new Set();
 export const status = { sites: 0, rules: 0, at: 0, busy: false, error: "" };
 export const onStatus = f => {
@@ -65,25 +65,54 @@ function feed() {
   const { ContentClassifierRemoteSettingsClient: C } = ChromeUtils.importESModule("resource://gre/modules/ContentClassifierRemoteSettingsClient.sys.mjs");
   C.prototype.init = async function (s) {
     service = s;
-    if (net) s.onListsChanged(NAMES, []);
+    if (any) s.onListsChanged(NAMES, []);
   };
   C.prototype.shutdown = function () {
     service = null;
   };
-  C.prototype.getListBytes = async () => new TextEncoder().encode(net);
+  // (read from the disk each time the engine asks, which is when the lists change: kept in memory they would be ~8 MB for nothing)
+  C.prototype.getListBytes = async () => (any ? IOUtils.read(netFile()) : new Uint8Array());
 }
+const netFile = () => PathUtils.join(dir(), "net.rules");
 
-function give(o) {
+/** The hiding rules that hang on a class or an id, as one text and a table that finds each name's line (FNV-1a, open addressing). */
+function index(text) {
+  let n = 0;
+  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) n++;
+  let size = 1024;
+  while (size < n * 2) size *= 2;
+  const at = new Int32Array(size), mask = size - 1;
+  for (let o = 0; o < text.length; ) {
+    const k = text.indexOf("\x01", o), end = text.indexOf("\n", o);
+    let h = 0x811c9dc5;
+    for (let j = o; j < k; j++) h = Math.imul(h ^ text.charCodeAt(j), 0x01000193);
+    let i = (h >>> 0) & mask;
+    while (at[i]) i = (i + 1) & mask;
+    at[i] = o + 1;
+    o = end + 1;
+  }
+  return { text, at };
+}
+let fed = false;
+async function give(o, fresh) {
   const sd = Services.ppmm.sharedData;
-  // (the engine's matcher takes a first line for the list's title)
-  net = "! MoonBrowser\n" + o.net + "\n";
-  any = new Map(o.any);
+  if (fresh) {
+    await IOUtils.makeDirectory(dir(), { ignoreExisting: true });
+    await IOUtils.write(netFile(), o.net, { tmpPath: netFile() + ".new" });
+    const { net: _n, ...keep } = o;
+    await IOUtils.writeJSON(PathUtils.join(dir(), "compiled.json"), keep, { tmpPath: PathUtils.join(dir(), "compiled.new") });
+  }
+  if (!fed) {
+    fed = true;
+    feed();
+  }
+  any = index(o.any);
   pops = new Set(o.pops);
   o.boxes.forEach((b, i) => (b ? sd.set("moon:" + i, b) : sd.delete("moon:" + i)));
   sd.set("moon:css", o.css);
   sd.set("moon:on", true);
   sd.flush();
-  status.rules = o.net ? o.net.split("\n").length : 0;
+  status.rules = o.rules;
   status.sites = o.sites;
   if (service) service.onListsChanged(NAMES, []);
   P.getDefaultBranch("").setStringPref(ENGINE + "engines", "trackers");
@@ -94,8 +123,7 @@ function off() {
   P.getDefaultBranch("").setBoolPref(ENGINE + "enabled", false);
   Services.ppmm.sharedData.set("moon:on", false);
   Services.ppmm.sharedData.flush();
-  net = "";
-  any.clear();
+  any = null;
   pops.clear();
   status.rules = status.sites = 0;
   say();
@@ -114,12 +142,16 @@ export function load() {
   return (turn = turn.catch(() => {}).then(async () => {
     const l = wanted();
     if (!l.length) return off();
-    const lists = (await Promise.all(l.map(async ([key, , trusted]) => ({ text: await kept(key), trusted })))).filter(x => x.text);
-    // the user's own rules, one a line, in the same language
+    // what the lists were last made into is kept: read again only when one of them, or the user's own rules, changed
     const own = P.getStringPref("moon.shield.rules", "");
+    const key = JSON.stringify([own, ...(await Promise.all(l.map(async ([k]) => { const s = await IOUtils.stat(PathUtils.join(dir(), k + ".txt")).catch(() => null); return s && [k, s.size, s.lastModified]; })))]);
+    const made = await IOUtils.readJSON(PathUtils.join(dir(), "compiled.json")).catch(() => null);
+    if (made?.key === key && (await IOUtils.exists(netFile()))) return give(made, false);
+    const lists = (await Promise.all(l.map(async ([k, , trusted]) => ({ text: await kept(k), trusted })))).filter(x => x.text);
+    // the user's own rules, one a line, in the same language
     if (own) lists.push({ text: own, trusted: true });
     if (!lists.length) return undefined;
-    give(await read(lists));
+    await give({ ...(await read(lists)), key }, true);
     return undefined;
   }));
 }
@@ -158,6 +190,8 @@ export async function update(force = false) {
   }
   if (news) await load();
 }
+
+const once = f => { let done = false; return () => { if (!done) { done = true; f(); } }; };
 
 /* ── sites the user trusts ── */
 const PERM = "trackingprotection";
@@ -210,19 +244,34 @@ export async function total() {
   return t + P.getIntPref("moon.shield.pops", 0);
 }
 
+const hash = s => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
+};
+/** The hiding rules that hang on these classes and ids. */
 export function hidden(tokens) {
   const out = [];
+  if (!any) return out;
+  const { text, at } = any, mask = at.length - 1;
   for (const t of tokens.slice(0, 20000)) {
-    const l = any.get(t);
-    if (l) out.push(...l);
+    if (typeof t !== "string" || !t) continue;
+    for (let i = hash(t) & mask; at[i]; i = (i + 1) & mask) {
+      const o = at[i] - 1;
+      if (text.charCodeAt(o + t.length) === 1 && text.startsWith(t, o)) {
+        out.push(...text.slice(o + t.length + 1, text.indexOf("\n", o)).split("\x02"));
+        break;
+      }
+    }
   }
   return out;
 }
 
 export function start() {
-  feed();
-  windowsAsked();
-  trusted();
+  // (the engine's list client is taken over when there are lists to give it; pop-ups are asked about once there is a window)
+  onWindow(once(windowsAsked));
+  // (asking the engine for permissions reads its database: not before the window is up)
+  onWindow(once(() => Services.tm.dispatchToMainThread(trusted)));
   Services.obs.addObserver((_s, _t, what) => what && trusted(), "perm-changed");
   ChromeUtils.registerWindowActor("MoonShield", {
     parent: { esModuleURI: "resource://moon/shield-parent.sys.mjs" },
