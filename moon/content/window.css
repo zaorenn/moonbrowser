@@ -283,4 +283,24 @@ tab-split-view-wrapper { border-radius: var(--moon-r2) !important; background: v
 tab-split-view-wrapper:has(> .tabbrowser-tab[moon-glance]) > .tabbrowser-tab[moon-glance] { display: none !important; }
 @keyframes moon-glance-in { from { opacity: 0; transform: translateY(14px) scale(.965); } }
 
+/* Web panels: a row of small stones above the spaces; a panel is a card of glass beside the list, over the page. */
+#moon-panels { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px 2px; margin-top: auto; }
+#moon-panels + #moon-spaces { margin-top: 0; }
+sidebar-main:not([expanded]) #moon-panels { flex-direction: column; align-items: center; padding-inline: 0; }
+#moon-panels > button {
+  appearance: none; width: 30px; height: 30px; border: 0; border-radius: var(--moon-r2); padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--moon-bump); box-shadow: var(--moon-raise-1); color: var(--moon-ink2); font: 600 12px/1 system-ui; transition: transform var(--moon-quick);
+}
+#moon-panels > button:hover { transform: translateY(-1px); }
+#moon-panels > button[open] { background: var(--moon-sunk); box-shadow: var(--moon-sink-1), 0 0 0 1.5px var(--moon-acc2); }
+#moon-panels > button > img { width: 16px; height: 16px; }
+#moon-panels > .moon-panel-add { background: url("chrome://global/skin/icons/plus.svg") center / 14px no-repeat; box-shadow: none; -moz-context-properties: fill; fill: var(--moon-ink3); }
+#moon-panel {
+  position: fixed; z-index: 5; inset-block: 64px 12px; inset-inline-start: calc(var(--moon-side, 240px) + 10px); width: min(420px, 45vw);
+  border-radius: var(--moon-r4); overflow: clip; background: var(--moon-glass2);
+  box-shadow: var(--moon-raise-2), 0 30px 70px -24px #000b, 0 0 0 var(--moon-fine) var(--moon-rim);
+  animation: moon-glance-in 240ms var(--moon-spring) both;
+}
+#moon-panel[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; } }

@@ -3,6 +3,7 @@ const TR = () => Services.locale.appLocaleAsBCP47.startsWith("tr");
 
 const WORDS = {
   settings: ["MoonBrowser settings", "MoonBrowser ayarları"],
+  panelAdd: ["Keep this site at the side (right click a stone to take it away)", "Bu siteyi kenarda tut (kaldırmak için taşına sağ tıkla)"],
   glanceClose: ["Put down (Esc)", "Kapat (Esc)"],
   glanceKeep: ["Keep as a tab", "Sekme olarak tut"],
   glanceBeside: ["Set beside the page", "Sayfanın yanına koy"],
