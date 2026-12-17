@@ -5,7 +5,6 @@
 //! moonbrowser.exe [address…]     opens them (in the running browser, when there is one)
 //! moonbrowser.exe --leave        takes back what it set in Windows and the engine it fetched (the uninstaller says it)
 //! moonbrowser.exe --update       looks for a newer engine now
-//! moonbrowser.exe --tunnel …     the way out for spaces that go through a tunnel (the browser starts it)
 //! ```
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
@@ -13,7 +12,6 @@ mod check;
 mod engine;
 mod net;
 mod seat;
-mod tunnel;
 mod wait;
 
 use std::ffi::OsString;
@@ -174,7 +172,6 @@ fn main() {
             let _ = std::fs::remove_dir_all(&gone);
             return;
         }
-        Some("--tunnel") => return tunnel::main(&args[1..]),
         _ => {}
     }
     migrate(&p);
