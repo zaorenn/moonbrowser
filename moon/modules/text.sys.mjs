@@ -3,6 +3,9 @@ const TR = () => Services.locale.appLocaleAsBCP47.startsWith("tr");
 
 const WORDS = {
   settings: ["MoonBrowser settings", "MoonBrowser ayarları"],
+  glanceClose: ["Put down (Esc)", "Kapat (Esc)"],
+  glanceKeep: ["Keep as a tab", "Sekme olarak tut"],
+  glanceBeside: ["Set beside the page", "Sayfanın yanına koy"],
   cutTor: ["This space’s way out is closed", "Bu alanın yolu kapalı"],
   cutTorS: ["“{0}” goes out through Tor, and Tor is not open just now.", "“{0}” alanı internete Tor üzerinden çıkar ve Tor şu an açık değil."],
   tunnelMissing: ["its helper (moontunnel.exe) is missing; installing MoonBrowser again puts it back", "yardımcısı (moontunnel.exe) bulunamadı; MoonBrowser'ı yeniden kurmak onu geri getirir"],

@@ -231,4 +231,33 @@ menupopup > :is(menuitem, menu) { border-radius: var(--moon-r1) !important; min-
 menupopup > :is(menuitem, menu)[_moz-menuactive]:not([disabled]) { background: var(--moon-sel) !important; color: var(--moon-ink) !important; }
 menuseparator::before { border-top-color: var(--moon-line) !important; }
 
+/* A glance: the second pane of the engine's split view, lifted off the page as a card of glass over a dimmed page. */
+#moon-glance-veil, #moon-glance-bar { display: none; }
+:root[moon-glance] :is(#tabbrowser-tabbox, #tabbrowser-tabpanels) { position: relative; }
+:root[moon-glance] #tabbrowser-tabpanels split-view-footer { display: none !important; }
+:root[moon-glance] #tabbrowser-tabpanels > .split-view-splitter { display: none !important; }
+:root[moon-glance] #tabbrowser-tabpanels > .browserSidebarContainer:not(.deck-selected) { flex: 1 1 auto !important; width: auto !important; max-width: none !important; margin-inline-end: var(--space-xsmall, 4px) !important; filter: saturate(.6) brightness(.62); transition: filter var(--moon-quick); }
+:root[moon-glance] #tabbrowser-tabpanels > .browserSidebarContainer.deck-selected {
+  position: absolute; inset: 5% 9% 4%; z-index: 3; width: auto !important; border-radius: var(--moon-r4); overflow: clip;
+  box-shadow: var(--moon-raise-2), 0 30px 80px -20px #000a, 0 0 0 var(--moon-fine) var(--moon-rim);
+  animation: moon-glance-in 260ms var(--moon-spring) both;
+}
+:root[moon-glance] #moon-glance-veil { display: block; position: absolute; inset: 0; z-index: 2; cursor: zoom-out; }
+:root[moon-glance] #moon-glance-bar {
+  display: flex; flex-direction: column; gap: 6px; position: absolute; z-index: 4; top: calc(5% + 4px); right: calc(9% - 46px);
+  animation: moon-glance-in 300ms var(--moon-spring) both;
+}
+#moon-glance-bar > toolbarbutton {
+  appearance: none; width: 36px; height: 36px; border-radius: 50%; background: var(--moon-glass2) center / 16px no-repeat; backdrop-filter: blur(14px);
+  box-shadow: var(--moon-raise-1), 0 0 0 var(--moon-fine) var(--moon-rim); -moz-context-properties: fill; fill: var(--moon-ink); transition: transform var(--moon-quick);
+}
+#moon-glance-bar > toolbarbutton:hover { transform: scale(1.08); }
+#moon-glance-bar > toolbarbutton:active { transform: scale(.94); }
+.moon-glance-close { background-image: url("chrome://global/skin/icons/close.svg") !important; }
+.moon-glance-keep { background-image: url("chrome://global/skin/icons/open-in-new.svg") !important; }
+.moon-glance-beside { background-image: url("chrome://browser/skin/split-view-right-16.svg") !important; }
+/* the glance and its page stand in the list as the page alone */
+tab-split-view-wrapper:has(> .tabbrowser-tab[moon-glance]) > .tabbrowser-tab[moon-glance] { display: none !important; }
+@keyframes moon-glance-in { from { opacity: 0; transform: translateY(14px) scale(.965); } }
+
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
