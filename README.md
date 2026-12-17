@@ -16,6 +16,8 @@
 - **The shield**, built in, no add-on: ads, trackers, malware and scam sites, cookie walls and pop-ups. Requests are judged inside the
   engine (Firefox ESR carries Brave's adblock matcher; MoonBrowser feeds it the public lists), elements are hidden and pages patched
   before their own scripts run, and an ad window is refused before it exists.
+- **The tunnel.** A space can go out through Tor, built in (Arti, the Tor Project's own Rust client), or through a proxy you bring;
+  each space has circuits of its own, its names are looked up at the far end, and when the way is cut it loads nothing.
 - **The look-alike guard.** A page that asks for a password under a name that only looks like one you know (`раураl.com`, `githuh.com`,
   `turkiye.gov.tr.odeme.xyz`) is called out, worked out on this PC from your own history and saved sign-ins.
 - **Strict from the start:** HTTPS only, DNS over HTTPS (Quad9), strict tracking protection, fingerprinting blurred, cookie banners
@@ -31,8 +33,9 @@ MoonFiles, spaces are shared, and a change of look in one app shows in all at on
 
 ## Honest notes
 
-- MoonBrowser has no VPN servers. The tunnel sends chosen spaces through Tor (free) or through a WireGuard configuration you bring
-  (yours or a provider's).
+- MoonBrowser has no VPN servers. The tunnel sends chosen spaces through Tor (built in, free, run by volunteers; slower, and some sites
+  turn it away) or through a proxy you bring (SOCKS5 or HTTPS, as most VPN providers offer). Nothing of such a space goes out directly,
+  not even the names it looks up; if its way is cut, it loads nothing.
 - Firefox Sync, add-ons and everything else in Firefox's own settings work as in Firefox.
 
 ## Install
@@ -74,5 +77,7 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
   telemetri yok, sponsorlu içerik yok.
 - **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır. Bütün listeler çalışırken düz Firefox ESR'den yaklaşık
   15 MB fazla kullanır.
-- **Dürüst not:** MoonBrowser'ın kendi VPN sunucusu yoktur. Tünel seçilen alanları Tor (ücretsiz) ya da senin getirdiğin bir
-  WireGuard yapılandırması üzerinden çıkarır.
+- **Tünel:** seçilen alanlar Tor'dan (yerleşik, ücretsiz) ya da getirdiğin bir vekil sunucudan (SOCKS5/HTTPS; VPN sağlayıcılarının
+  çoğu verir) çıkar. Böyle bir alandan hiçbir şey, sorduğu site adları bile, doğrudan çıkmaz; yol koparsa hiçbir şey yüklemez.
+  Her alan Tor'da kendi devrelerinden çıkar, siteler iki alanı aynı çıkıştan birbirine bağlayamaz.
+- **Dürüst not:** MoonBrowser'ın kendi VPN sunucusu yoktur.

@@ -39,7 +39,7 @@ export function boot(home) {
         for (const [k, v] of Object.entries(ONCE)) setPref(user, k, v);
         user.setIntPref("moon.set", 1);
       }
-      for (const m of ["look", "window", "motion", "spaces", "card", "shield", "guard", "rest", "start", "bridge"])
+      for (const m of ["look", "window", "motion", "spaces", "tunnel", "card", "shield", "guard", "rest", "start", "bridge"])
         guard(m, () => ChromeUtils.importESModule(`resource://moon/${m}.sys.mjs`).start())();
     }),
   };

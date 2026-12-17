@@ -8,8 +8,10 @@ const [from, out] = process.argv.slice(2);
 if (!from || !out) { console.error('usage: node scripts/payload.mjs <built> <out>'); process.exit(2); }
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-if (!existsSync(join(from, 'moonbrowser.exe'))) { console.error(`moonbrowser.exe is not in ${from}: cargo build --release`); process.exit(1); }
-copyFileSync(join(from, 'moonbrowser.exe'), join(out, 'moonbrowser.exe'));
+for (const f of ['moonbrowser.exe', 'moontunnel.exe']) {
+  if (!existsSync(join(from, f))) { console.error(`${f} is not in ${from}: cargo build --release --workspace`); process.exit(1); }
+  copyFileSync(join(from, f), join(out, f));
+}
 for (const d of ['chrome.manifest', 'engine', 'modules', 'content', 'l10n']) cpSync(join('moon', d), join(out, 'moon', d), { recursive: true });
 copyFileSync('LICENSE', join(out, 'LICENSE.txt'));
-execFileSync(process.execPath, ['crates/foolmoon-core/kit/notices.mjs', 'moonbrowser', join(out, 'THIRD-PARTY-NOTICES.txt'), '--own', 'docs/notices.txt'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['crates/foolmoon-core/kit/notices.mjs', 'moonbrowser,moontunnel', join(out, 'THIRD-PARTY-NOTICES.txt'), '--own', 'docs/notices.txt', '--allow', 'MPL-2.0'], { stdio: 'inherit' });

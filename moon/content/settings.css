@@ -66,3 +66,17 @@ input[type=color]::-moz-color-swatch { border: 0; border-radius: 0; }
 #credits p { margin: 0; }
 a.out { color: var(--moon-acc2); }
 @media (max-width: 860px) { body { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 22px; } #index { position: static; grid-auto-flow: column; overflow: auto; padding: 22px 0 0; justify-content: start; } #index img { display: none; } #stones { grid-template-columns: repeat(4, 1fr); } .row { grid-template-columns: 1fr; } }
+
+/* the tunnel: a thin groove the way fills as it opens, a sheen running over it while it is still on its way */
+.torbar { height: 6px; border-radius: 3px; background: var(--moon-sunk); box-shadow: var(--moon-sink-1); overflow: hidden; margin: 0 0 10px; opacity: 0; transition: opacity 300ms; }
+.torbar[on] { opacity: 1; }
+.torbar i { display: block; height: 100%; border-radius: 3px; transform-origin: 0 0; transition: transform 700ms cubic-bezier(.2,.8,.2,1);
+  background: linear-gradient(90deg, var(--moon-acc) 0 40%, color-mix(in srgb, var(--moon-acc) 55%, white) 50%, var(--moon-acc) 60% 100%) 0 0 / 250% 100%; animation: moon-sheen 1.6s linear infinite; }
+@keyframes moon-sheen { to { background-position: -250% 0; } }
+@media (prefers-reduced-motion: reduce) { .torbar i { animation: none; } }
+.acts { display: flex; gap: 8px; justify-content: flex-end; margin: 0 0 8px; }
+.acts [hidden] { display: none; }
+.ok { display: block; margin: -4px 0 12px; color: var(--moon-ink3); }
+.ok[bad] { color: #e0242c; }
+section h2 { font-size: 13px; font-weight: 600; margin: 18px 0 2px; color: var(--moon-ink2); }
+p.small { margin: 0 0 6px; color: var(--moon-ink3); font-size: 12px; }

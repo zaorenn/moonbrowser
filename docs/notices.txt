@@ -13,3 +13,10 @@ EasyList, EasyPrivacy and the EasyList Cookie List (easylist.to, GPL-3.0 or CC B
 uBlock Origin's uAssets (GPL-3.0), AdGuard's Turkish filter (GPL-3.0). They are read as data;
 none of their code is in MoonBrowser. The scriptlets that carry out "+js(...)" rules are MoonBrowser's
 own (moon/modules/patches.js, MIT).
+
+The tunnel
+----------
+moontunnel.exe goes out through the Tor network with Arti, the Tor Project's Rust client (MIT OR Apache-2.0; its notices are among the
+libraries above). "Tor" is a trademark of The Tor Project, Inc., which neither makes nor endorses MoonBrowser.
+One small library under the Mozilla Public License 2.0 is in moontunnel.exe unchanged (option-ext, through the directories library
+Arti uses); its source is at https://crates.io/crates/option-ext.

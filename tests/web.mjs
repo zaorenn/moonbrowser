@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 export async function web(sites) {
   const asked = [];
   const srv = createServer((q, r) => {
-    const u = new URL(q.url, 'http://x/'), s = sites[u.host + u.pathname] ?? sites[u.host];
+    const u = new URL(q.url, `http://${q.headers.host}/`), s = sites[u.host + u.pathname] ?? sites[u.host];
     asked.push(u.host + u.pathname);
     if (s === undefined) { r.statusCode = 404; return r.end(); }
     const body = typeof s === 'function' ? s(u, q, r) : s;

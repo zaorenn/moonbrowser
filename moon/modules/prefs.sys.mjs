@@ -55,6 +55,9 @@ export const DEFAULTS = {
   /* windows only for a press, few at a time, and none that moves the page beneath it */
   "dom.popup_allowed_events": "click dblclick mousedown pointerdown",
   "dom.popup_maximum": 4,
+  /* a space that goes through the tunnel never falls back to going out directly, and its names are looked up at the far end */
+  "network.proxy.failover_direct": false,
+  "network.proxy.socks_remote_dns": true,
   "dom.disable_window_move_resize": true,
   /* certificates and old ciphers */
   "security.ssl.treat_unsafe_negotiation_as_broken": true,

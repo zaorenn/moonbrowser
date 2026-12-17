@@ -132,8 +132,8 @@ function wear(w) {
 }
 
 /* ── making and changing ── */
-export function add(name) {
-  const s = clean({ id: Services.uuid.generateUUID().toString().slice(1, 9), name: name || `${t("space")} ${spaces().list.length + 1}` });
+export function add(name, more = {}) {
+  const s = clean({ ...more, id: Services.uuid.generateUUID().toString().slice(1, 9), name: name || `${t("space")} ${spaces().list.length + 1}` });
   state.list.push(s);
   save().catch(console.error);
   tell();
@@ -145,6 +145,16 @@ export function change(id, to) {
   state.list[i] = clean({ ...state.list[i], ...to, id });
   const j = Services.prefs.getIntPref(`moon.jar.${id}`, 0);
   if (j && to.name) lazy.ContextualIdentityService.update(j, state.list[i].name, "circle", "toolbar");
+  // a space that now keeps to itself (its own cookies, another way out) takes its open pages into its jar: none stays behind going out directly
+  const k = jar(state.list[i]);
+  if (k)
+    for (const w of windows())
+      for (const x of mine(w, id))
+        if (+(x.getAttribute("usercontextid") ?? 0) !== k && !x.pinned) {
+          const url = x.linkedBrowser.currentURI.spec, sel = x.selected;
+          openIn(w, id, url, { inBackground: !sel, triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+          w.gBrowser.removeTab(x);
+        }
   save().catch(console.error);
   windows().forEach(w => w.moon.space === id && wear(w));
   tell();

@@ -3,7 +3,7 @@
 //! FoolMoon app wears (foolmoon-core's paint), so it is there at once and gone without a trace.
 
 use foolmoon_core::paint::{Mask, Pic, Rect};
-use foolmoon_core::theme::{Choice, Color, Look, Theme};
+use foolmoon_core::theme::{Color, Look, Theme};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -314,7 +314,7 @@ mod tests {
     fn pictures() {
         let Some(dir) = std::env::var_os("MOONBROWSER_PICTURES") else { return };
         for (i, m) in foolmoon_core::theme::Material::ALL.into_iter().enumerate() {
-            let look = Choice { material: m, ..Choice::default() }.resolve();
+            let look = foolmoon_core::theme::Choice { material: m, ..Default::default() }.resolve();
             #[cfg(windows)]
             let (t, l) = (win::words("MoonBrowser hazırlanıyor", 17. * 1.5, true, 375), win::words("Firefox motoru Mozilla’dan alınıyor · %42", 13. * 1.5, false, 375));
             #[cfg(not(windows))]
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn the_picture_is_drawn_whole_in_every_material() {
         for m in foolmoon_core::theme::Material::ALL {
-            let look = Choice { material: m, ..Choice::default() }.resolve();
+            let look = foolmoon_core::theme::Choice { material: m, ..Default::default() }.resolve();
             let none = Mask { w: 1, h: 1, a: vec![0] };
             let p = picture(&look, 1.5, 0.6, &none, &none, false);
             assert_eq!((p.w, p.h), (450, 495));

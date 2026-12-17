@@ -8,7 +8,7 @@ repository = "https://github.com/zaorenn/moonbrowser"
 publish = false
 
 [workspace]
-members = ["."]
+members = [".", "crates/moontunnel"]
 
 [dependencies]
 foolmoon-core = { path = "crates/foolmoon-core" }

@@ -38,14 +38,16 @@ jobs:
       - name: Program tests
         env:
           FOOLMOON_SHARED: ${{ runner.temp }}\foolmoon-shared
-        run: cargo test
+        run: cargo test --workspace
 
-      # the interface, in the real engine: look, spaces, rest, shield, guard, settings
+      # the interface, in the real engine: look, spaces, rest, shield, guard, tunnel, settings
       - name: Browser tests
+        env:
+          MOONTUNNEL: target/debug/moontunnel.exe
         run: node --test --test-concurrency=1 tests/
 
       - name: Build
-        run: cargo build --release
+        run: cargo build --release --workspace
 
       - name: Gather the files
         run: node scripts/payload.mjs target/release dist/moonbrowser

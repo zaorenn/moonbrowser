@@ -148,6 +148,36 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   part("safe", "M5.5 9V6.800a4.5 4.5 0 0 1 9 0V9|M4 9h12v8H4z", tick("moon.guard.on", s("guard"), s("guardS")), tick("dom.security.https_only_mode", s("https"), s("httpsS")), tick("cookiebanners.service.mode", s("banner"), s("bannerS"), v => v > 0, v => (v ? 1 : 0)), tick("privacy.fingerprintingProtection", s("finger"), s("fingerS")), row(s("dns"), s("dnsS"), dns));
 }
 
+/* ── tunnel ── */
+{
+  const T = mod("tunnel"), S = mod("spaces"), say = E("output"), bar = E("i"), up = E("div.torbar", {}, bar);
+  const go = E("button.do", { onclick: () => T.warm().catch(() => {}) }, s("torStart")), stop = E("button.do", { onclick: () => T.cut() }, s("torStop"));
+  const check = E("button.do", { onclick: () => {
+    const sp = S.spaces().list.find(x => x.way === "tor");
+    if (sp) { S.go(top, sp.id); top.gBrowser.selectedTab = S.openIn(top, sp.id, "https://check.torproject.org/"); }
+  } }, s("torCheck"));
+  const show = st => {
+    const k = st.failed ? "torFailed" : st.tor < 0 ? "torOff" : st.tor < 100 ? "torStarting" : "torReady";
+    say.textContent = s(k, st.failed || pc(Math.max(0, st.tor)));
+    up.toggleAttribute("on", st.tor >= 0 && !st.failed);
+    bar.style.transform = `scaleX(${Math.max(0.02, st.tor / 100)})`;
+    go.hidden = st.tor >= 0 && !st.failed;
+    stop.hidden = !go.hidden;
+    check.disabled = st.tor < 100 || !S.spaces().list.some(x => x.way === "tor");
+  };
+  T.onTunnel(show);
+  const ways = E("div.ways");
+  const list = () => ways.replaceChildren(...S.spaces().list.map(sp => row(sp.name, "", few([["", s("direct")], ["tunnel", s("tunnel")], ["tor", s("torIs")]], () => S.spaceOf(sp.id).way, v => { S.change(sp.id, { way: v }); list(); show(T.state); }))));
+  S.onSpaces(list);
+  list();
+  const own = write("moon.tunnel.proxy", "", 0, "socks5://ad:parola@sunucu.example:1080"), ok = E("small.ok");
+  const said = () => { const p = T.proxy(); ok.textContent = !get("moon.tunnel.proxy") ? s("proxyNone") : p ? s("proxyOk", p.host, p.port) : s("proxyBad"); ok.toggleAttribute("bad", !!get("moon.tunnel.proxy") && !p); };
+  watch("moon.tunnel.proxy", said);
+  said();
+  part("tunnel", "M3 16.5V10a7 7 0 0 1 14 0v6.5|M7 16.5V11a3 3 0 0 1 6 0v5.5|M2 16.5h16", row(s("torIs"), "", say), up, E("div.acts", {}, check, go, stop), E("h2", {}, s("ways")), E("p.small", {}, s("waysS")), ways, row(s("proxy"), s("proxyS"), own, true), ok, E("p.say", {}, s("honest")));
+  show(T.state);
+}
+
 /* ── memory ── */
 {
   const say = E("p.say"), bar = E("i"), done = E("small"), now = E("button.do", { onclick: async () => { now.disabled = true; const r = await mod("bridge").answers.rest(); done.textContent = s("freed", r.tabs, Math.round(r.freed / 1048576)); now.disabled = false; show(); } }, s("restnow"));

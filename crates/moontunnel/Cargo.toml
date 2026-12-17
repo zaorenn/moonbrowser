@@ -1,0 +1,21 @@
+[package]
+name = "moontunnel"
+version = "0.3.0-beta.1"
+edition = "2024"
+license = "MIT"
+description = "MoonBrowser's tunnel: a SOCKS5 door on this PC, for the browser alone, that goes out through Tor"
+publish = false
+
+[dependencies]
+arti-client = { version = "0.49", default-features = false, features = ["tokio", "native-tls", "compression"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "io-std", "macros", "sync", "time"] }
+futures = "0.3"
+# (Tor keeps what it learns of the network in SQLite; built in, so the PC needs none)
+rusqlite = { version = "0.42.0", features = ["bundled"] }
+tor-rtcompat = { version = "0.49", default-features = false, features = ["tokio", "native-tls"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dev-dependencies]
+tokio-native-tls = "0.3"
