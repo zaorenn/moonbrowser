@@ -1,0 +1,68 @@
+body { display: grid; grid-template-columns: 216px minmax(0, 720px); gap: 44px; justify-content: center; padding: 0 32px; }
+#index { position: sticky; top: 0; align-self: start; padding: 44px 0; display: grid; gap: 4px; }
+#index img { -moz-context-properties: fill; fill: var(--moon-ink); height: 20px; margin: 0 0 22px 12px; justify-self: start; }
+#index a { display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: var(--moon-r2); color: var(--moon-ink2); text-decoration: none; transition: transform 160ms ease-out; }
+#index a:hover { color: var(--moon-ink); }
+#index a[aria-current] { color: var(--moon-ink); background: var(--moon-bump); box-shadow: var(--moon-raise-2); }
+#index a:active { transform: scale(.98); }
+#index svg { color: var(--moon-ink3); }
+#index a[aria-current] svg { color: var(--moon-acc2); }
+main { padding: 40px 0 30vh; display: grid; gap: 54px; }
+section { scroll-margin-top: 40px; }
+h1 { font: 600 22px/1.25 "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 0 0 4px; }
+section > p { margin: 0 0 20px; color: var(--moon-ink2); max-width: 60ch; }
+.row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 24px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--moon-line); }
+.row:first-of-type { border-top: 0; }
+.row > span { display: grid; }
+.row small { color: var(--moon-ink3); font-size: 12.5px; }
+.row[aria-disabled=true] { opacity: .5; }
+/* a switch: a groove, and a stone that slides in it */
+input[type=checkbox] { appearance: none; width: 44px; height: 24px; margin: 0; border-radius: 12px; background: var(--moon-sunk); box-shadow: var(--moon-sink-1); position: relative; cursor: pointer; }
+input[type=checkbox]::before { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 9px; background: var(--moon-bump); box-shadow: var(--moon-raise-1); transition: transform 200ms cubic-bezier(.2,.9,.25,1.15); }
+input[type=checkbox]:checked { background: var(--moon-acc); }
+input[type=checkbox]:checked::before { transform: translateX(20px); background: var(--moon-on-acc); }
+/* a slider: what lies before the stone is filled */
+input[type=range] { appearance: none; width: 220px; height: 24px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--moon-sunk); box-shadow: var(--moon-sink-1); }
+input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--moon-acc); }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--moon-bump); box-shadow: var(--moon-raise-2); }
+.range { display: grid; grid-template-columns: auto 58px; align-items: center; gap: 12px; }
+output { text-align: end; color: var(--moon-ink2); font-variant-numeric: tabular-nums; }
+/* one of a few: a groove with the chosen one raised in it */
+.few { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--moon-r2); background: var(--moon-sunk); box-shadow: var(--moon-sink-1); }
+.few button { all: unset; padding: 0 13px; height: 28px; line-height: 28px; border-radius: max(3px, calc(var(--moon-r2) - 3px)); color: var(--moon-ink2); cursor: pointer; white-space: nowrap; }
+.few button[aria-checked=true] { color: var(--moon-ink); background: var(--moon-bump); box-shadow: var(--moon-raise-1); }
+.few button:focus-visible, .stone:focus-visible { outline: 2px solid var(--moon-acc2); outline-offset: 2px; }
+.do { all: unset; box-sizing: border-box; height: 34px; padding: 0 16px; border-radius: var(--moon-r2); background: var(--moon-bump); box-shadow: var(--moon-raise-2); cursor: pointer; text-align: center; }
+.do:active { box-shadow: var(--moon-sink-1); background: var(--moon-sunk); }
+.do:focus-visible { outline: 2px solid var(--moon-acc2); outline-offset: 2px; }
+.do[disabled] { color: var(--moon-ink3); pointer-events: none; }
+textarea, input[type=text] { font: 13px/1.5 "Cascadia Mono", Consolas, monospace; width: 100%; border: 0; padding: 10px 12px; border-radius: var(--moon-r2); background: var(--moon-sunk); box-shadow: var(--moon-sink-1); color: var(--moon-ink); resize: vertical; -moz-user-select: text; }
+input[type=text] { width: 300px; font-family: inherit; }
+::placeholder { color: var(--moon-ink3); opacity: 1; }
+.wide { grid-template-columns: 1fr; }
+/* the seven stones, each cut from itself */
+#stones { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin: 4px 0 22px; }
+.stone { all: unset; display: grid; gap: 9px; justify-items: center; font-size: 12.5px; color: var(--moon-ink2); cursor: pointer; border-radius: var(--moon-r3); }
+.stone i { width: 100%; aspect-ratio: 1; border-radius: 22%; position: relative; overflow: hidden; transition: transform 240ms cubic-bezier(.2,.9,.25,1.2); }
+.stone i::before { content: ""; position: absolute; inset: 24%; border-radius: 50%; background: var(--s-bump); box-shadow: var(--s-raise); }
+.stone i::after { content: ""; position: absolute; inset: auto 24% 13%; height: 3px; border-radius: 2px; background: var(--s-acc); }
+.stone:hover i { transform: translateY(-3px); }
+.stone[aria-checked=true] { color: var(--moon-ink); }
+.stone[aria-checked=true] i { outline: 2px solid var(--moon-acc2); outline-offset: 3px; }
+/* where the light comes from: a moon on its way round a stone */
+#light { width: 76px; height: 76px; border-radius: 50%; background: var(--moon-sunk); box-shadow: var(--moon-sink-2); position: relative; touch-action: none; cursor: grab; }
+#light::before { content: ""; position: absolute; inset: 24px; border-radius: 50%; background: var(--moon-bump); box-shadow: var(--moon-raise-3); }
+#light i { position: absolute; inset: 0; transform: rotate(var(--a)); }
+#light i::before { content: ""; position: absolute; left: 50%; top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--moon-ink); }
+.pair { display: flex; align-items: center; gap: 10px; }
+input[type=color] { appearance: none; width: 44px; height: 28px; padding: 0; border: 0; border-radius: var(--moon-r2); background: none; cursor: pointer; overflow: hidden; box-shadow: var(--moon-raise-1); }
+input[type=color]::-moz-color-swatch { border: 0; border-radius: 0; }
+/* how much memory there is, filled like a glass */
+#glass { height: 14px; border-radius: 7px; background: var(--moon-sunk); box-shadow: var(--moon-sink-1); overflow: hidden; margin: 2px 0 8px; }
+#glass i { display: block; height: 100%; border-radius: 7px; background: var(--moon-acc); transform-origin: 0 0; transition: transform 700ms cubic-bezier(.2,.8,.2,1); }
+.say { color: var(--moon-ink2); font-variant-numeric: tabular-nums; margin: 0 0 14px !important; }
+#credits { color: var(--moon-ink2); display: grid; gap: 10px; max-width: 64ch; }
+#credits p { margin: 0; }
+a.out { color: var(--moon-acc2); }
+@media (max-width: 860px) { body { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 22px; } #index { position: static; grid-auto-flow: column; overflow: auto; padding: 22px 0 0; justify-content: start; } #index img { display: none; } #stones { grid-template-columns: repeat(4, 1fr); } .row { grid-template-columns: 1fr; } }

@@ -28,6 +28,8 @@ const WORDS = {
   guard: ["This is not {0}. The address is {1}, and it asks for a password.", "Burası {0} değil. Adres {1} ve senden parola istiyor."],
   guardGo: ["Go to {0}", "{0} adresine git"],
   guardStay: ["I know this site", "Bu siteyi tanıyorum"],
+  history: ["History", "Geçmiş"],
+  bookmarks: ["Bookmarks", "Yer imleri"],
   rest: ["Put the other tabs to rest", "Diğer sekmeleri uyut"],
   resting: ["Resting; wakes when you open it", "Uyuyor; açınca uyanır"],
   startTitle: ["New tab", "Yeni sekme"],

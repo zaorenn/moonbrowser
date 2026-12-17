@@ -90,6 +90,7 @@ export const DEFAULTS = {
   "sidebar.animation.duration-ms": 180,
   "sidebar.animation.expand-on-hover.duration-ms": 200,
   "browser.toolbars.bookmarks.visibility": "never",
+  "browser.urlbar.groupLabels.enabled": false,
   "browser.startup.preXulSkeletonUI": false,
   "browser.startup.page": 3,
   "browser.compactmode.show": true,

@@ -6,7 +6,7 @@
 import { onWindow, windows } from "resource://moon/window.sys.mjs";
 import { answers, on } from "resource://moon/bridge.sys.mjs";
 import { sharedDir, look, dress } from "resource://moon/look.sys.mjs";
-import { el } from "resource://moon/dom.sys.mjs";
+import { el, line } from "resource://moon/dom.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
 
 const lazy = {};
@@ -16,6 +16,16 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 const KEY = "moonSpace";
+/** Under the tabs: what was, what was kept, and the browser's own settings. */
+const TOOLS = [
+  ["history", "M3.5 10a6.5 6.5 0 1 0 1.9-4.6L3.5 7.3|M3.5 3.8v3.5H7|M10 6.5V10l2.5 1.6"],
+  ["bookmarks", "M5.5 3.5h9v13L10 13l-4.5 3.5Z"],
+  ["settings", "M3.5 6h8|M15 6h1.5|M3.5 14H5|M8.5 14h8|M13.2 4.2v3.6|M6.8 12.2v3.6"],
+];
+function tool(w, k) {
+  if (k === "settings") return ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(w);
+  return w.SidebarController.toggle(k === "history" ? "viewHistorySidebar" : "viewBookmarksSidebar");
+}
 let state = null;
 const changed = new Set();
 export const onSpaces = f => changed.add(f);
@@ -227,12 +237,26 @@ export function start() {
     const g = w.gBrowser, doc = w.document;
     w.moon.space = spaces().active;
     w.moon.last = new Map();
-    const strip = el(doc, "div", { id: "moon-spaces", slot: "tabstrip" }, el(doc, "div.moon-row", { role: "group" }), el(doc, "span.moon-name"), el(doc, "button.moon-add", { title: t("newSpace"), "aria-label": t("newSpace") }));
+    const strip = el(doc, "div", { id: "moon-spaces", slot: "tabstrip" }, el(doc, "div.moon-row", { role: "group" }), el(doc, "span.moon-name"), el(doc, "button.moon-add", { title: t("newSpace"), "aria-label": t("newSpace") }),
+      el(doc, "span.moon-tools", {}, TOOLS.map(([k, d]) => el(doc, "button.moon-tool", { "data-tool": k, title: t(k), "aria-label": t(k) }, line(doc, d, 16)))));
+    // the engine's own buttons under the tabs give way to these
+    const main = doc.querySelector("sidebar-main");
+    const hide = () => {
+      const r = main?.shadowRoot;
+      if (!r || r.moonDressed) return;
+      const s = new w.CSSStyleSheet();
+      s.replaceSync(".buttons-wrapper, #sidebar-tools-and-extensions-splitter { display: none !important; } .wrapper { padding-block-end: 0 !important; }");
+      r.adoptedStyleSheets = [...r.adoptedStyleSheets, s];
+      r.moonDressed = true;
+    };
+    hide();
+    main?.updateComplete?.then(hide);
     doc.getElementById("vertical-tabs")?.after(strip);
     w.moon.strip = strip;
     strip.addEventListener("click", e => {
       const b = e.target.closest("button");
       if (!b) return;
+      if (b.dataset.tool) return tool(w, b.dataset.tool);
       if (b.className === "moon-add") {
         const s = add();
         go(w, s.id);

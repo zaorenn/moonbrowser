@@ -150,7 +150,7 @@ function warn(browser, host, like) {
 export function start() {
   ChromeUtils.registerWindowActor("MoonGuard", {
     parent: { esModuleURI: "resource://moon/guard-parent.sys.mjs" },
-    child: { esModuleURI: "resource://moon/guard-child.sys.mjs", events: { DOMInputPasswordAdded: { mozSystemGroup: true, capture: true } } },
+    child: { esModuleURI: "resource://moon/guard-child.sys.mjs", events: { DOMFormHasPassword: {}, DOMInputPasswordAdded: {} } },
     matches: ["http://*/*", "https://*/*"],
     allFrames: true,
     messageManagerGroups: ["browsers"],

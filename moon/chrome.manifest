@@ -14,3 +14,12 @@ override chrome://branding/content/about-logo.svg chrome://moon/content/brand/mo
 override chrome://branding/content/about-wordmark.svg chrome://moon/content/brand/wordmark.svg
 override chrome://branding/content/firefox-wordmark.svg chrome://moon/content/brand/wordmark.svg
 override chrome://branding/locale/brand.properties chrome://moon/content/brand/brand.properties
+override chrome://global/skin/illustrations/error-malformed-url.svg chrome://moon/content/brand/lost.svg
+override chrome://global/skin/illustrations/no-connection.svg chrome://moon/content/brand/lost.svg
+override chrome://global/skin/illustrations/kit-concerned.svg chrome://moon/content/brand/lost.svg
+override chrome://global/skin/illustrations/security-error.svg chrome://moon/content/brand/cut.svg
+override chrome://global/skin/illustrations/shield-alert.svg chrome://moon/content/brand/cut.svg
+override chrome://global/skin/illustrations/kit-happy.svg chrome://moon/content/brand/calm.svg
+override chrome://global/skin/illustrations/kit-in-circle.svg chrome://moon/content/brand/calm.svg
+override chrome://global/skin/illustrations/shield-check.svg chrome://moon/content/brand/calm.svg
+override chrome://global/skin/illustrations/about-license.svg chrome://moon/content/brand/calm.svg

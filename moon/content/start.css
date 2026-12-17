@@ -20,5 +20,6 @@ kbd { font: 11px/1 inherit; padding: 4px 6px; border-radius: var(--moon-r1); bac
 #often a:hover > i { transform: translateY(-3px); }
 #often a:active > i { transform: scale(.95); box-shadow: var(--moon-sink-1); background: var(--moon-sunk); }
 #often a:hover { color: var(--moon-ink); }
+#often b { font: 600 18px/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; color: var(--moon-ink2); }
 #often img { width: 22px; height: 22px; border-radius: 4px; }
 #often span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

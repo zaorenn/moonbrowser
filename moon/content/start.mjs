@@ -64,12 +64,27 @@ addEventListener("keydown", e => {
   top.gURLBar.search(e.key === " " ? "" : e.key, { startQuery: true });
 });
 
+/* a site's own sign, or its first letter cut into the stone when it has none */
+const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+function label(host) {
+  let b = host;
+  try {
+    b = Services.eTLD.getBaseDomainFromHost(host);
+    b = b.slice(0, -Services.eTLD.getPublicSuffixFromHost(host).length - 1) || b;
+  } catch {}
+  return b;
+}
+function face(url, host) {
+  const i = el(document, "i", {}, el(document, "b", {}, (host.replace(/^(m|www|web)\./, "")[0] ?? "?").toLocaleUpperCase()));
+  PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(url), 64).then(f => f && i.replaceChildren(el(document, "img", { src: f.dataURI?.spec ?? "page-icon:" + url, alt: "" }))).catch(() => {});
+  return i;
+}
 if (P.getBoolPref("moon.start.sites", true)) {
   const seen = new Set();
   const list = (await NewTabUtils.activityStreamLinks.getTopSites({ numItems: 24, topsiteFrecency: 90, onePerDomain: true, includeFavicon: false })).filter(s => /^https?:/.test(s.url) && !seen.has(new URL(s.url).host) && seen.add(new URL(s.url).host));
   $("#often").append(...list.slice(0, 8).map((s, i) => {
     const host = new URL(s.url).host.replace(/^www\./, "");
-    const a = el(document, "a", { href: s.url, title: s.title || s.url, style: `--i:${i}` }, el(document, "i", {}, el(document, "img", { src: "page-icon:" + s.url, alt: "" })), el(document, "span", {}, host.split(".").slice(0, -1).join(".") || host));
+    const a = el(document, "a", { href: s.url, title: s.title || s.url, style: `--i:${i}` }, face(s.url, host), el(document, "span", {}, label(host)));
     a.addEventListener("click", e => {
       e.preventDefault();
       top.openTrustedLinkIn(s.url, e.ctrlKey ? "tab" : "current");
