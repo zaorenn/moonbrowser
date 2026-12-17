@@ -84,7 +84,9 @@ body {
 .toolbarbutton-1:not([disabled]):is(:active, [open])::before { background: var(--moon-sunk); box-shadow: var(--moon-sink-1); }
 .toolbarbutton-1:not([disabled]):active > .toolbarbutton-icon { translate: .4px .8px; }
 .toolbarbutton-1 { isolation: isolate; }
-#nav-bar .toolbarbutton-1[disabled] { opacity: .32; }
+/* a button that cannot be pressed is pale in its ink only: a whole button drawn see-through costs the drawing of a window-sized picture */
+#nav-bar .toolbarbutton-1[disabled] { opacity: 1 !important; }
+#nav-bar .toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: 1 !important; fill: color-mix(in srgb, var(--moon-ink2) 34%, transparent) !important; }
 
 /* ── the address: a groove, and the glass that rises from it ─ */
 #urlbar-container { max-width: var(--moon-bar, 760px); margin-inline: auto !important; }
