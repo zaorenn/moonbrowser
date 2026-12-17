@@ -1,0 +1,39 @@
+1 ICON "ICON.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "041F04B0"
+    BEGIN
+      VALUE "FileDescription", "MoonBrowser"
+      VALUE "CompanyName", "FoolMoon"
+      VALUE "ProductName", "MoonBrowser"
+      VALUE "FileVersion", "0.1.0"
+      VALUE "ProductVersion", "0.1.0"
+      VALUE "OriginalFilename", "moonbrowser.exe"
+      VALUE "InternalName", "moonbrowser"
+      VALUE "LegalCopyright", "MIT, FoolMoon. Pages are drawn by the Firefox engine (MPL-2.0), fetched from Mozilla."
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x041F, 0x04B0
+  END
+END
+
+1 24
+BEGIN
+"<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?>"
+"<assembly xmlns=""urn:schemas-microsoft-com:asm.v1"" manifestVersion=""1.0"">"
+"<application xmlns=""urn:schemas-microsoft-com:asm.v3""><windowsSettings>"
+"<dpiAwareness xmlns=""http://schemas.microsoft.com/SMI/2016/WindowsSettings"">PerMonitorV2</dpiAwareness>"
+"<activeCodePage xmlns=""http://schemas.microsoft.com/SMI/2019/WindowsSettings"">UTF-8</activeCodePage>"
+"</windowsSettings></application>"
+"<dependency><dependentAssembly><assemblyIdentity type=""win32"" name=""Microsoft.Windows.Common-Controls"" version=""6.0.0.0"" processorArchitecture=""*"" publicKeyToken=""6595b64144ccf1df"" language=""*""/></dependentAssembly></dependency>"
+"</assembly>"
+END

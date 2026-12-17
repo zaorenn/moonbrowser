@@ -1,0 +1,83 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Engine for the tests (Firefox ESR, from Mozilla, checked)
+        id: engine
+        run: |
+          $core = node scripts/engine.mjs "${{ runner.temp }}\engine"
+          "MOONBROWSER_ENGINE=$core" >> $env:GITHUB_ENV
+
+      - name: Program tests
+        env:
+          FOOLMOON_SHARED: ${{ runner.temp }}\foolmoon-shared
+        run: cargo test
+
+      # the interface, in the real engine: look, spaces, rest, shield, guard, settings
+      - name: Browser tests
+        run: node --test --test-concurrency=1 tests/
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Gather the files
+        run: node scripts/payload.mjs target/release dist/moonbrowser
+
+      - name: NSIS
+        shell: pwsh
+        run: if (-not (Test-Path 'C:/Program Files (x86)/NSIS/makensis.exe')) { winget install --id NSIS.NSIS -e --silent --accept-package-agreements --accept-source-agreements }
+
+      # A tag is only packed with the signature the launcher asks for (kit/pack.mjs stops without the key)
+      - name: Installer
+        env:
+          UPDATE_SIGNING_KEY: ${{ github.ref_type == 'tag' && secrets.UPDATE_SIGNING_KEY || '' }}
+        run: node crates/foolmoon-core/kit/pack.mjs dist/moonbrowser dist/out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoonBrowser-setup
+          path: dist/out/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MoonBrowser-setup
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "MoonBrowser $GITHUB_REF_NAME" --generate-notes --prerelease

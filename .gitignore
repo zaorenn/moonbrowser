@@ -1,6 +1,2 @@
 target/
-*.exe
-
-installer/target/
-dist/
-
+/dist/

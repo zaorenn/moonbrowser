@@ -1,0 +1,15 @@
+The Firefox engine
+------------------
+MoonBrowser does not contain Firefox. On first start it fetches Firefox ESR, unchanged, from Mozilla
+(archive.mozilla.org), checks it against Mozilla's published SHA-512 sums and Mozilla's code signature,
+and runs it with MoonBrowser's interface and settings. Firefox is distributed by Mozilla under the
+Mozilla Public License 2.0; its source is at https://archive.mozilla.org/pub/firefox/releases/.
+Firefox and Mozilla are trademarks of the Mozilla Foundation, which neither makes nor endorses MoonBrowser.
+
+The shield's lists
+------------------
+No filter list comes with MoonBrowser. Each PC fetches them from their makers, once a day:
+EasyList, EasyPrivacy and the EasyList Cookie List (easylist.to, GPL-3.0 or CC BY-SA 3.0),
+uBlock Origin's uAssets (GPL-3.0), AdGuard's Turkish filter (GPL-3.0). They are read as data;
+none of their code is in MoonBrowser. The scriptlets that carry out "+js(...)" rules are MoonBrowser's
+own (moon/modules/patches.js, MIT).

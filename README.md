@@ -1,16 +1,78 @@
-# MoonBrowser
+<p align="center"><img src="moon/content/brand/moonbrowser.svg" width="96" alt=""></p>
+<h1 align="center">MoonBrowser</h1>
 
-Nebula-Minimal, ultra-secure, fast Gecko browser layer for the **FoolMoon Ecosystem** (built on **Zen Browser** or **Firefox** with full **Firefox Account (FxA) Sync**).
+<p align="center">FoolMoon's browser: the Firefox engine, as Mozilla builds and updates it, in a window cut from moonstone.<br>
+<a href="#türkçe">Türkçe</a></p>
 
-## Features
-- **Zero-CVE Maintenance:** Runs directly on upstream Zen Browser / Firefox so security patches arrive automatically.
-- **Full Firefox Account (FxA) Sync:** Bookmarks, tabs, history, passwords, and settings sync natively.
-- **Betterfox Hardening (`user.js`):** Strict Tracking Protection, HTTPS-Only, DNS-over-HTTPS, zero telemetry, zero Pocket/sponsored bloat, GPU WebRender & fast networking.
-- **Live Shared Theme Sync (`%APPDATA%\FoolMoon\shared\theme.json`):** Auto-generates Nebula-Minimal `userChrome.css` & `userContent.css` matching your active FoolMoon Studio material (Blood Moon Matte Velvet, Editorial Cream Matte Paper, Nebula Matte Indigo).
+## What it is
 
-## Usage
+- **Firefox's engine, untouched.** On first start MoonBrowser fetches Firefox ESR from Mozilla, checks it against Mozilla's SHA-512 sums
+  and code signature, and keeps it beside itself. A newer ESR is fetched once a day in the background and used from the next start.
+  Security fixes come from Mozilla, on Mozilla's schedule.
+- **Its own window.** Tabs in a rail at the side, the address as a groove a pane of glass rises from, the page cut into the stone. The
+  look is the one chosen in FoolMoon (seven materials, depth, softness, gloss, texture, clearness, the light's direction), or its own.
+- **Spaces.** Work, school, home: each with its tabs, its colour and, if wanted, its own cookies, or forgetting everything when its
+  last tab closes. Alt+1…9, Alt+↑/↓, or the moons under the tabs, which wax and wane with their distance from the one you are in.
+- **The shield**, built in, no add-on: ads, trackers, malware and scam sites, cookie walls and pop-ups. Requests are judged inside the
+  engine (Firefox ESR carries Brave's adblock matcher; MoonBrowser feeds it the public lists), elements are hidden and pages patched
+  before their own scripts run, and an ad window is refused before it exists.
+- **The look-alike guard.** A page that asks for a password under a name that only looks like one you know (`раураl.com`, `githuh.com`,
+  `turkiye.gov.tr.odeme.xyz`) is called out, worked out on this PC from your own history and saved sign-ins.
+- **Strict from the start:** HTTPS only, DNS over HTTPS (Quad9), strict tracking protection, fingerprinting blurred, cookie banners
+  refused, WebRTC kept from giving the address away, no telemetry, nothing sponsored, the machine-learning parts off.
+- **Little memory.** Tabs you do not look at rest after 20 minutes (or when a budget is passed) and wake where you left them; a minimised
+  window gives back what it only kept to be quick. With every list at work MoonBrowser uses about 15 MB more than plain Firefox ESR,
+  in one process fewer.
+
+## With FoolMoon
+
+The launcher finds open tabs and history through the browser's pipe, the browser's address bar can search your files through
+MoonFiles, spaces are shared, and a change of look in one app shows in all at once.
+
+## Honest notes
+
+- MoonBrowser has no VPN servers. The tunnel sends chosen spaces through Tor (free) or through a WireGuard configuration you bring
+  (yours or a provider's).
+- Firefox Sync, add-ons and everything else in Firefox's own settings work as in Firefox.
+
+## Install
+
+From FoolMoon → Apps, or with the installer from [Releases](https://github.com/zaorenn/moonbrowser/releases). It installs for you alone,
+asks for no administrator, and gives everything back when it is removed (your profile stays).
+
+## Build and test
+
 ```powershell
-moonbrowser sync           # Sync theme.json -> userChrome.css / userContent.css / user.js
-moonbrowser watch          # Live-watch shared/theme.json in background
-moonbrowser launch [url]   # Launch Zen Browser / Firefox with the hardened FoolMoon profile
+cargo test                                   # the program: fetching, checking, laying, Windows
+node scripts/engine.mjs ..\engine             # an engine for the browser tests, from Mozilla, checked
+$env:MOONBROWSER_ENGINE = "..\engine\x\core"
+node --test --test-concurrency=1 tests/       # the interface in the real engine
+cargo build --release; node scripts/payload.mjs target/release dist/moonbrowser; node crates/foolmoon-core/kit/pack.mjs dist/moonbrowser dist/out
 ```
+
+## Licences
+
+MoonBrowser is MIT. Firefox is Mozilla's, under the Mozilla Public License 2.0, fetched from Mozilla and not changed; Firefox and Mozilla
+are trademarks of the Mozilla Foundation, which neither makes nor endorses MoonBrowser. The shield's lists are fetched from their makers
+and remain theirs. See [docs/notices.txt](docs/notices.txt).
+
+---
+
+## Türkçe
+
+**MoonBrowser**, FoolMoon'un tarayıcısı: Mozilla'nın derleyip güncellediği hâliyle Firefox motoru, ay taşından kesilmiş bir pencerede.
+
+- **Firefox motoru, dokunulmadan.** İlk açılışta Firefox ESR Mozilla'dan alınır, Mozilla'nın SHA-512 listesine ve imzasına göre doğrulanır.
+  Yeni ESR günde bir kez arka planda gelir, bir sonraki açılışta kullanılır.
+- **Kendi penceresi:** yanda bir rayda sekmeler, içinden cam yükselen bir oluk olarak adres, taşa oyulmuş sayfa. Görünüm FoolMoon'da
+  seçilenle aynıdır ya da kendine aittir (yedi malzeme; derinlik, yumuşaklık, parlaklık, doku, saydamlık, ışığın yönü).
+- **Alanlar:** iş, okul, ev; her birinin sekmeleri, rengi, istenirse kendi çerezleri ya da son sekmesiyle her şeyi unutması.
+- **Kalkan**, yerleşik, eklentisiz: reklam, izleyici, zararlı ve sahte siteler, çerez duvarları, açılır pencereler. İstekler motorun
+  içinde değerlendirilir, öğeler sayfanın kendi betiklerinden önce gizlenir ve yamanır; reklam penceresi hiç açılmaz.
+- **Sahte site bekçisi:** parola isteyen bir sayfa, tanıdığın bir siteye yalnızca benziyorsa uyarır; bu bilgisayarda hesaplanır.
+- **Baştan sıkı:** yalnızca HTTPS, şifreli DNS (Quad9), sıkı izleme koruması, parmak izi bulanıklaştırma, çerez kutularını reddetme,
+  telemetri yok, sponsorlu içerik yok.
+- **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır. Bütün listeler çalışırken düz Firefox ESR'den yaklaşık
+  15 MB fazla kullanır.
+- **Dürüst not:** MoonBrowser'ın kendi VPN sunucusu yoktur. Tünel seçilen alanları Tor (ücretsiz) ya da senin getirdiğin bir
+  WireGuard yapılandırması üzerinden çıkarır.

@@ -1,10 +1,37 @@
 [package]
 name = "moonbrowser"
-version = "0.2.0"
+version = "0.3.0-beta.1"
 edition = "2024"
 license = "MIT"
-description = "MoonBrowser — Nebula-Minimal, Betterfox-hardened, FxA-synced browser layer for the FoolMoon Ecosystem"
+description = "MoonBrowser: FoolMoon's browser, laid over the Firefox engine as Mozilla builds it"
+repository = "https://github.com/zaorenn/moonbrowser"
+publish = false
+
+[workspace]
+members = ["."]
 
 [dependencies]
+foolmoon-core = { path = "crates/foolmoon-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.61"
+features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Networking_WinHttp", "Win32_Security", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust",
+  "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading",
+  "Win32_Globalization", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+]
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
