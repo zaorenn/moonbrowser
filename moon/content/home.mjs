@@ -62,6 +62,20 @@ export async function keep(path, kind) {
   return true;
 }
 
+/* ── the layout: where the clock, the moon, the groove and the sites stand ── */
+const LAYOUTS = ["moon", "clock", "bare", "greet", "board", "card"];
+export function layout() {
+  const l = P.getStringPref("moon.start.layout", "moon");
+  root.setAttribute("layout", LAYOUTS.includes(l) ? l : "moon");
+  for (const x of document.querySelectorAll("#layouts button")) x.setAttribute("aria-checked", x.dataset.layout === root.getAttribute("layout"));
+  greet();
+}
+function greet() {
+  const h = new Date().getHours();
+  $("#greet").textContent = t("greet").split("|")[h < 5 ? 0 : h < 12 ? 1 : h < 18 ? 2 : 3];
+  $("#greet").hidden = root.getAttribute("layout") !== "greet";
+}
+
 /* ── the clock ── */
 function clock() {
   const on = P.getBoolPref("moon.start.clock", true);
@@ -72,6 +86,7 @@ function clock() {
     const now = new Date();
     $("#clock time").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
     $("#clock span").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    greet();
     setTimeout(tick, 60000 - (Date.now() % 60000) + 20);
   };
   tick();
@@ -118,7 +133,18 @@ $("#tune").innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hid
 $("#tune").setAttribute("aria-label", t("tune"));
 $("#tune").addEventListener("click", () => $("#tuning").togglePopover());
 for (const x of document.querySelectorAll("[data-t]")) x.textContent = t("home_" + x.dataset.t);
-$("#walls").append(...["stone", "moonlit", "tide", "image", "video"].map(kind => {
+$("#layouts").append(...LAYOUTS.map(l => {
+  const b = document.createElement("button");
+  b.dataset.layout = l;
+  b.setAttribute("role", "radio");
+  // a small drawing of the layout: its parts as bars and dots
+  const i = document.createElement("i");
+  i.append(...[0, 1, 2, 3].map(() => document.createElement("b")));
+  b.append(i, t("layout_" + l));
+  b.addEventListener("click", () => P.setStringPref("moon.start.layout", l));
+  return b;
+}));
+$("#walls").append(...["stone", "moonlit", "tide", "aurora", "dune", "ember", "image", "video"].map(kind => {
   const b = document.createElement("button");
   b.dataset.kind = kind;
   b.setAttribute("role", "radio");
@@ -142,6 +168,7 @@ resume.addEventListener("change", () => P.setIntPref("browser.startup.page", res
 
 const watch = (_s, _t, pref) => {
   if (pref.startsWith("moon.start.wall") || pref === DIM || pref === BLUR) wall();
+  if (pref === "moon.start.layout") layout();
   if (pref === "moon.start.clock" || pref === "moon.start.moon") clock();
   if (pref === "moon.start.moon") $("#moon").hidden = $("#night").hidden = !P.getBoolPref(pref, true);
   if (pref === "moon.start.sites") $("#often").hidden = !P.getBoolPref(pref, true);
@@ -156,6 +183,7 @@ addEventListener("unload", () => {
 });
 
 wall();
+layout();
 clock();
 heard();
-window.moonHome = { wall, keep };
+window.moonHome = { wall, keep, layout };

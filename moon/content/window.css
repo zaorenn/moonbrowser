@@ -304,3 +304,45 @@ sidebar-main:not([expanded]) #moon-panels { flex-direction: column; align-items:
 #moon-panel[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
+
+/* ── the palette: Ctrl+T brings the address into the middle of the window, over the page softened behind glass ── */
+:root[moon-palette] #urlbar[breakout-extend] {
+  position: fixed !important; inset: 17vh auto auto 50% !important; translate: -50% 0;
+  width: min(720px, calc(100vw - 96px)) !important; max-width: none !important;
+  --urlbar-min-height: 52px !important; font-size: 15.5px;
+  animation: moon-palette-in 300ms var(--moon-spring) both;
+}
+:root[moon-palette] #urlbar[breakout-extend] > .urlbar-background {
+  border-radius: 20px !important; animation: none;
+  box-shadow: var(--moon-lift), 0 40px 120px -30px #000d, inset 0 0 0 var(--moon-fine) var(--moon-rim-hi) !important;
+}
+/* (the page is in another process: it is softened itself, which also costs nothing once the palette is gone) */
+#tabbrowser-tabbox, sidebar-main { transition: filter 240ms ease-out, opacity 240ms ease-out; }
+:root[moon-palette] #tabbrowser-tabbox { filter: blur(14px) brightness(.72) saturate(1.1); }
+:root[moon-palette] sidebar-main { filter: blur(6px); opacity: .55; }
+:root[moon-palette] #urlbar .urlbarView-row-inner { min-height: 40px; }
+:root[moon-palette] #urlbar .urlbarView-action { color: var(--moon-acc2) !important; }
+:root[moon-palette] #moon-vpn { display: none; }
+@keyframes moon-palette-in { from { opacity: 0; translate: -50% -14px; scale: .975; } }
+@media (prefers-reduced-motion: reduce) { :root[moon-palette] #urlbar[breakout-extend] { animation: none; } #tabbrowser-tabbox, sidebar-main { transition: none; } }
+
+/* ── the moon at the top left is the menu ── */
+:root[moon-logo] #PanelUI-button { order: -1; margin-inline: 4px 0 !important; padding: 0 !important; border: 0 !important; }
+:root[moon-logo] #PanelUI-menu-button { list-style-image: url("chrome://moon/content/icons/moon.svg") !important; -moz-context-properties: fill; fill: var(--moon-ink) !important; }
+:root[moon-logo] #PanelUI-menu-button > .toolbarbutton-badge-stack > .toolbarbutton-icon { transition: rotate 520ms var(--moon-spring); }
+:root[moon-logo] #PanelUI-menu-button:is(:hover, [open]) > .toolbarbutton-badge-stack > .toolbarbutton-icon { rotate: -18deg; }
+
+/* ── the VPN: a stone in the address groove, red when the browser goes out through it ── */
+#moon-vpn {
+  appearance: none; border: 0; margin: 0 4px 0 2px; padding: 0 9px; height: 22px; border-radius: 11px; cursor: pointer; flex: none;
+  align-self: center; font: 700 10.5px/1 "Segoe UI Variable Text", "Segoe UI", sans-serif; letter-spacing: .06em;
+  color: var(--moon-ink3); background: var(--moon-bump); box-shadow: var(--moon-raise-1); transition: background 220ms, color 220ms, transform 320ms var(--moon-spring);
+}
+#moon-vpn:focus-visible { outline: 2px solid var(--moon-acc2); outline-offset: 1px; }
+#moon-vpn:hover { color: var(--moon-ink); }
+#moon-vpn:active { transform: scale(.94); box-shadow: var(--moon-sink-1); background: var(--moon-sunk); }
+#moon-vpn[state="on"] { color: #fff; background: linear-gradient(#ef3b3f, #b8101b); box-shadow: 0 2px 10px -2px #e0242c99, inset 0 1px 0 #ffffff40; }
+#moon-vpn[state="starting"] { color: var(--moon-ink); box-shadow: var(--moon-raise-1), 0 0 0 1.5px #e0242c66; animation: moon-vpn-wait 1.2s ease-in-out infinite alternate; }
+#moon-vpn[state="failed"] { color: #e0242c; box-shadow: var(--moon-raise-1), 0 0 0 1.5px #e0242c; }
+@keyframes moon-vpn-wait { to { box-shadow: var(--moon-raise-1), 0 0 0 1.5px #e0242ccc; } }
+@media (prefers-reduced-motion: reduce) { #moon-vpn[state="starting"] { animation: none; } }

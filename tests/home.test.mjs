@@ -79,3 +79,42 @@ test('the engine is changed from the groove, and the browser can go on where it 
   assert.equal(r.on, 3);
   assert.equal(r.off, 1);
 });
+
+test('six layouts and three more live walls: each is picked from the card and held as a pref', async () => {
+  const r = await page(async () => {
+    const d = gBrowser.selectedBrowser.contentDocument, P = Services.prefs, wait = () => new Promise(r => setTimeout(r, 120)), out = {};
+    const buttons = [...d.querySelectorAll('#layouts button')].map(b => b.dataset.layout);
+    for (const l of buttons) {
+      d.querySelector(`#layouts [data-layout="${l}"]`).click(); await wait();
+      const shown = x => { const e = d.querySelector(x); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
+      out[l] = [P.getStringPref('moon.start.layout'), d.documentElement.getAttribute('layout'), shown('#greet'), shown('#moon'), shown('#clock'), shown('#groove'),
+        d.querySelector(`#layouts [data-layout="${l}"]`).getAttribute('aria-checked')];
+    }
+    // the groove stays inside the card's glass
+    d.querySelector('#layouts [data-layout="card"]').click(); await wait();
+    const m = d.querySelector('main').getBoundingClientRect(), g = d.getElementById('groove').getBoundingClientRect();
+    out.inside = g.left >= m.left && g.right <= m.right;
+    const walls = {};
+    for (const k of ['aurora', 'dune', 'ember']) {
+      d.querySelector(`#walls [data-kind="${k}"]`).click(); await wait();
+      const c = d.querySelector('#wall canvas'), px = c?.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      // drawn, and not one flat colour
+      let lo = 255, hi = 0;
+      for (let i = 0; px && i < px.length; i += 4) { const v = px[i] + px[i + 1] + px[i + 2]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      walls[k] = !!c && hi - lo > 12;
+    }
+    out.walls = walls;
+    P.clearUserPref('moon.start.layout');
+    return { buttons, ...out };
+  });
+  assert.deepEqual(r.buttons, ['moon', 'clock', 'bare', 'greet', 'board', 'card']);
+  //               pref      attr      greet  moon   clock  groove checked
+  assert.deepEqual(r.moon, ['moon', 'moon', false, true, true, true, 'true']);
+  assert.deepEqual(r.clock, ['clock', 'clock', false, false, true, true, 'true']);
+  assert.deepEqual(r.bare, ['bare', 'bare', false, false, false, true, 'true']);
+  assert.deepEqual(r.greet, ['greet', 'greet', true, false, true, true, 'true']);
+  assert.deepEqual(r.board, ['board', 'board', false, true, true, true, 'true']);
+  assert.deepEqual(r.card, ['card', 'card', false, false, true, true, 'true']);
+  assert.equal(r.inside, true);
+  assert.deepEqual(r.walls, { aurora: true, dune: true, ember: true });
+});

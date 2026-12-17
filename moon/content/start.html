@@ -13,6 +13,7 @@
 <body>
 <div id="wall" aria-hidden="true"></div>
 <main>
+  <p id="greet" hidden></p>
   <p id="clock"><time></time><span></span></p>
   <div id="moon" tabindex="0" role="slider"></div>
   <p id="night"><b></b><span></span></p>
@@ -26,6 +27,8 @@
 <button id="tune" aria-haspopup="dialog"></button>
 <section id="tuning" popover="auto" role="dialog">
   <h2></h2>
+  <h3 data-t="layout"></h3>
+  <div id="layouts" role="radiogroup"></div>
   <h3 data-t="wall"></h3>
   <div id="walls" role="radiogroup"></div>
   <label class="slide"><span data-t="dim"></span><input id="dim" type="range" min="0" max="80" step="5"></label>

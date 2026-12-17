@@ -8,10 +8,14 @@
  * Either way names are resolved at the far end, never on this PC, and nothing falls back to going out directly: when the way is not
  * there (not yet started, gone, not set), the page does not load. Everything else (the other spaces, the engine's own updates) goes
  * out as before.
+ *
+ * The VPN is the same way for the whole browser at one click: every space, every window, private ones too, each with a circuit of its own.
+ * Only this browser goes through it, never the rest of the PC, and pages on this PC (localhost) are not sent away. A space that has a
+ * way of its own keeps it.
  */
 import { spaces, onSpaces } from "resource://moon/spaces.sys.mjs";
 import { answers } from "resource://moon/bridge.sys.mjs";
-import { windows } from "resource://moon/window.sys.mjs";
+import { windows, onWindow } from "resource://moon/window.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
 
 const lazy = {};
@@ -29,7 +33,10 @@ const told = new Set();
 export const onTunnel = f => told.add(f);
 const tell = () => {
   for (const f of told) f(state);
-  for (const w of windows()) w.document.documentElement.setAttribute("moon-tor", state.failed ? "failed" : state.tor < 0 ? "" : state.tor < 100 ? "starting" : "ready");
+  for (const w of windows()) {
+    w.document.documentElement.setAttribute("moon-tor", state.failed ? "failed" : state.tor < 0 ? "" : state.tor < 100 ? "starting" : "ready");
+    showVpn(w);
+  }
 };
 
 /* ── the Tor door ── */
@@ -124,6 +131,71 @@ export function proxy(text = Services.prefs.getStringPref("moon.tunnel.proxy", "
   }
 }
 
+/* ── the VPN ── */
+const VPN = "moon.vpn.on", VIA = "moon.vpn.way";
+export const vpnOn = () => Services.prefs.getBoolPref(VPN, false);
+export const vpnWay = () => (Services.prefs.getStringPref(VIA, "tor") === "tunnel" ? "tunnel" : "tor");
+/** off, starting, on or failed: as the button shows it. */
+export function vpnState() {
+  if (!vpnOn()) return "off";
+  if (vpnWay() === "tunnel") return proxy() ? "on" : "failed";
+  return state.failed ? "failed" : state.door && state.tor >= 100 ? "on" : "starting";
+}
+/** A page on this PC is not sent away. */
+function here(uri) {
+  let h = "";
+  try {
+    h = uri?.host ?? "";
+  } catch {}
+  return h === "localhost" || h.endsWith(".localhost") || h === "::1" || /^127\.\d+\.\d+\.\d+$/.test(h);
+}
+function showVpn(w) {
+  const b = w.document.getElementById("moon-vpn");
+  if (!b) return;
+  const st = vpnState(), tor = vpnWay() === "tor";
+  b.setAttribute("state", st);
+  b.setAttribute("aria-pressed", st !== "off");
+  b.setAttribute("title", st === "off" ? t("vpnOff") : st === "on" ? t(tor ? "vpnOnTor" : "vpnOnOwn") : st === "starting" ? t("vpnStarting", Math.max(0, state.tor)) : t("vpnFailed", tor ? state.failed || "Tor" : t("vpnNoProxy")));
+}
+function vpnButton(w) {
+  const doc = w.document, box = doc.querySelector("#urlbar .urlbar-input-container");
+  if (!box || doc.getElementById("moon-vpn")) return;
+  const b = doc.createElementNS("http://www.w3.org/1999/xhtml", "button");
+  b.id = "moon-vpn";
+  b.textContent = "VPN";
+  b.addEventListener("click", () => Services.prefs.setBoolPref(VPN, !vpnOn()));
+  b.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    menu.openPopup(b, "after_start", 0, 4, true, false, e);
+  });
+  // (the address bar takes a press for itself otherwise)
+  b.addEventListener("mousedown", e => e.stopPropagation());
+  // right click: which way, and the settings
+  const menu = doc.createXULElement("menupopup");
+  menu.id = "moon-vpn-menu";
+  const item = (label, f, way) => {
+    const m = doc.createXULElement("menuitem");
+    m.setAttribute("label", label);
+    if (way) m.setAttribute("type", "radio"), m.setAttribute("name", "moon-vpn-way"), (m.dataset.way = way);
+    m.addEventListener("command", f);
+    return m;
+  };
+  menu.append(item(t("vpnTor"), () => Services.prefs.setStringPref(VIA, "tor"), "tor"), item(t("vpnOwn"), () => Services.prefs.setStringPref(VIA, "tunnel"), "tunnel"), doc.createXULElement("menuseparator"), item(t("cutSettings"), () => ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(w, "tunnel")));
+  menu.addEventListener("popupshowing", () => {
+    for (const m of menu.querySelectorAll("[data-way]")) m.setAttribute("checked", m.dataset.way === vpnWay());
+    menu.querySelector('[data-way="tunnel"]').disabled = !proxy();
+  });
+  doc.getElementById("mainPopupSet").append(menu);
+  box.prepend(b);
+  showVpn(w);
+}
+function vpnChanged() {
+  if (vpnOn() && vpnWay() === "tor") warm().catch(() => {});
+  // off, and no space goes through Tor: the helper is not kept for nothing
+  else if (!spaces().list.some(s => s.way === "tor")) cut();
+  tell();
+}
+
 /* ── which space a request belongs to ── */
 let ways = new Map();
 function learn() {
@@ -137,7 +209,10 @@ function learn() {
 const filter = {
   QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyChannelFilter"]),
   applyFilter(channel, given, answer) {
-    const s = ways.get(channel.loadInfo?.originAttributes?.userContextId ?? 0);
+    const oa = channel.loadInfo?.originAttributes, jar = oa?.userContextId ?? 0;
+    let s = ways.get(jar);
+    // the VPN: a circuit of its own for each jar, and for private windows apart
+    if (!s && vpnOn() && !here(channel.URI)) s = { id: `vpn-${oa?.privateBrowsingId ? "p" : ""}${jar}`, way: vpnWay() };
     if (!s) return answer.onProxyFilterResult(given);
     if (s.way === "tunnel") {
       const p = proxy();
@@ -161,7 +236,10 @@ export function start() {
   Services.prefs.addObserver("moon.jar.", learn);
   // filters are asked in the order of their places; the last place has the last word, so nothing else (an add-on) can send such a space out directly
   PPS().registerChannelFilter(filter, 4e9);
-  answers.tunnel = () => ({ ...state, own: !!proxy() });
+  answers.tunnel = () => ({ ...state, own: !!proxy(), vpn: vpnState() });
+  onWindow(vpnButton);
+  for (const p of [VPN, VIA, "moon.tunnel.proxy"]) Services.prefs.addObserver(p, vpnChanged);
+  if (vpnOn() && vpnWay() === "tor") warm().catch(() => {});
   // a page that could not be had, in such a space, says why in its own words
   ChromeUtils.registerWindowActor("MoonCut", {
     parent: { esModuleURI: "resource://moon/cut-parent.sys.mjs" },

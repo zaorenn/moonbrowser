@@ -36,6 +36,71 @@ const LOOKS = {
       c.stroke();
     }
   },
+  // the aurora: slow curtains of red and silver light hanging over the dark
+  aurora(c, w, h, s, _stars, light) {
+    c.fillStyle = light ? "#f5f2f0" : "#08080c";
+    c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = light ? "multiply" : "lighter";
+    for (let k = 0; k < 5; k++) {
+      const hue = k % 2 ? (light ? "120,110,130" : "196,206,222") : (light ? "214,74,64" : "200,40,52");
+      const a = light ? 0.16 : 0.22 - k * 0.025, top = h * (0.08 + k * 0.05), deep = h * (0.42 + k * 0.04);
+      for (let x = 0; x < w; x += 2) {
+        const y = top + Math.sin(x / (w / (2.2 + k * 0.4)) + s / (52 + k * 9) + k * 1.7) * h * 0.06 + Math.sin(x / (w / 9) - s / 37) * h * 0.012;
+        const g = c.createLinearGradient(0, y, 0, y + deep);
+        const glow = a * (0.55 + 0.45 * Math.sin(x / (w / 5) + s / (29 + k * 5) + k));
+        g.addColorStop(0, `rgba(${hue},0)`);
+        g.addColorStop(0.12, `rgba(${hue},${glow.toFixed(3)})`);
+        g.addColorStop(1, `rgba(${hue},0)`);
+        c.fillStyle = g;
+        c.fillRect(x, y, 2, deep);
+      }
+    }
+    c.globalCompositeOperation = "source-over";
+  },
+  // dunes: layers of sand under a low light that wanders slowly along their ridges
+  dune(c, w, h, s, _stars, light) {
+    const sky = c.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, light ? "#f6efe8" : "#0c0b0e");
+    sky.addColorStop(1, light ? "#f1e3d8" : "#1a1214");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, w, h);
+    const sun = w * (0.3 + 0.4 * ((Math.sin(s / 140) + 1) / 2));
+    for (let k = 0; k < 5; k++) {
+      const base = h * (0.5 + k * 0.11), amp = h * (0.05 + k * 0.012), t = k / 4;
+      c.beginPath();
+      c.moveTo(0, h);
+      for (let x = 0; x <= w + 6; x += 6) c.lineTo(x, base - Math.abs(Math.sin(x / (w / (1.6 + k * 0.5)) + k * 2.1 + s / (400 + k * 60))) * amp);
+      c.lineTo(w, h);
+      c.closePath();
+      const g = c.createLinearGradient(sun - w * 0.5, 0, sun + w * 0.5, 0);
+      const lit = light ? [236 - t * 40, 222 - t * 52, 212 - t * 60] : [44 - t * 22, 30 - t * 16, 32 - t * 16];
+      const dim = lit.map(v => v * (light ? 0.92 : 0.6));
+      g.addColorStop(0, `rgb(${dim})`);
+      g.addColorStop(0.5, `rgb(${lit})`);
+      g.addColorStop(1, `rgb(${dim})`);
+      c.fillStyle = g;
+      c.fill();
+    }
+  },
+  // embers: sparks rising slowly from a fire below the page, flickering out as they go
+  ember(c, w, h, s, stars, light) {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, light ? "#f6f3f1" : "#060507");
+    g.addColorStop(1, light ? "#f6e4df" : "#1e0a0b");
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    const fire = c.createRadialGradient(w / 2, h * 1.15, 0, w / 2, h * 1.15, h * 0.8);
+    fire.addColorStop(0, light ? "rgba(224,36,44,.16)" : "rgba(224,36,44,.30)");
+    fire.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = fire;
+    c.fillRect(0, 0, w, h);
+    for (const st of stars.slice(0, 70)) {
+      const life = (st.p / 6 + s * st.v * 1.6) % 1, y = h * (1.02 - life * 1.1), x = (st.x * w + Math.sin(life * 9 + st.t) * w * 0.03) % w;
+      const a = Math.sin(Math.PI * life) * st.b * (0.5 + 0.5 * Math.sin(s / 3 + st.t));
+      c.fillStyle = light ? `rgba(200,40,44,${(a * 0.45).toFixed(3)})` : `rgba(255,${Math.round(90 + 90 * (1 - life))},70,${a.toFixed(3)})`;
+      c.fillRect(x, y, st.z, st.z);
+    }
+  },
 };
 export const KINDS = Object.keys(LOOKS);
 

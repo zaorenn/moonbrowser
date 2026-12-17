@@ -126,3 +126,68 @@ test('pages already open in a space that turns to the tunnel are taken into its 
   assert.ok(got[1] >= 1);
   assert.ok(got[2].every(Boolean), JSON.stringify(got));
 });
+
+test("the VPN: one click sends every tab of the browser through Tor, a space with a way of its own keeps it, and off is off", async () => {
+  // (the test before took the helper away)
+  await f.run(h => Services.env.set("MOONBROWSER_TUNNEL", h.replaceAll("/", "\\")), helper);
+  const home = await f.run(S => ChromeUtils.importESModule(S).spaces().list[0].id, M("spaces"));
+  let n = how.length;
+  assert.equal((await visit(home, "http://a.com/")).title, "A");
+  assert.deepEqual(how.slice(n), ["a.com proxy"], "off: as before");
+  const st = await f.run(async () => {
+    const b = document.getElementById("moon-vpn"), was = b.getAttribute("state");
+    b.click();
+    await new Promise(r => setTimeout(r, 300));
+    return [was, b.getAttribute("state"), b.getAttribute("aria-pressed"), Services.prefs.getBoolPref("moon.vpn.on")];
+  });
+  assert.deepEqual(st.slice(0, 1), ["off"]);
+  assert.ok(["starting", "on"].includes(st[1]), st[1]);
+  assert.deepEqual(st.slice(2), ["true", true]);
+  n = how.length;
+  const on = await visit(home, "http://c.com/");
+  assert.equal(on.title, "C");
+  assert.equal(on.jar, 0, "the VPN needs no jar of its own: the space stays as it is");
+  assert.deepEqual(how.slice(n), ["c.com tunnel"]);
+  // a private window goes through it as well
+  n = how.length;
+  const priv = await f.run(async () => {
+    const w = OpenBrowserWindow({ private: true });
+    await new Promise(r => w.addEventListener("load", r, { once: true }));
+    while (!w.gBrowser) await new Promise(r => setTimeout(r, 50));
+    const t = w.gBrowser.addTab("http://d.com/", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+    for (let i = 0; i < 200 && (t.hasAttribute("busy") || t.linkedBrowser.currentURI.spec === "about:blank"); i++) await new Promise(r => setTimeout(r, 50));
+    const label = t.label;
+    w.close();
+    return label;
+  });
+  assert.equal(priv, "D");
+  assert.deepEqual(how.slice(n), ["d.com tunnel"]);
+  // off again: straight out, and the helper is let go (no space needs it)
+  await f.run(() => document.getElementById("moon-vpn").click());
+  n = how.length;
+  assert.equal((await visit(home, "http://b.com/")).title, "B");
+  assert.deepEqual(how.slice(n), ["b.com proxy"]);
+  assert.equal(await f.run(() => document.getElementById("moon-vpn").getAttribute("state")), "off");
+});
+
+test("the VPN with one own proxy, and pages on this PC are never sent away", async () => {
+  const r = await f.run(T => {
+    const t = ChromeUtils.importESModule(T), P = Services.prefs;
+    P.setStringPref("moon.vpn.way", "tunnel");
+    P.clearUserPref("moon.tunnel.proxy");
+    P.setBoolPref("moon.vpn.on", true);
+    const noProxy = t.vpnState();
+    // a proxy nobody answers at
+    P.setStringPref("moon.tunnel.proxy", "socks5://127.0.0.1:9");
+    return [noProxy, t.vpnState()];
+  }, M("tunnel"));
+  assert.deepEqual(r, ["failed", "on"]);
+  const home = await f.run(S => ChromeUtils.importESModule(S).spaces().list[0].id, M("spaces"));
+  // a site out there waits rather than going out directly; this PC itself is still reached
+  const n = net.asked.length;
+  assert.equal((await visit(home, "http://a.com/vpn")).title, "error");
+  assert.equal((await visit(home, `http://127.0.0.1:${net.port}/here`)).title !== "error", true);
+  assert.deepEqual(net.asked.slice(n).filter(x => !x.endsWith("/favicon.ico")), [`127.0.0.1:${net.port}/here`]);
+  await f.run(() => { for (const p of ["moon.vpn.on", "moon.vpn.way", "moon.tunnel.proxy"]) Services.prefs.clearUserPref(p); });
+  assert.equal(await f.run(T => ChromeUtils.importESModule(T).vpnState(), M("tunnel")), "off");
+});
