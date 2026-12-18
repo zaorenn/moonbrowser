@@ -118,7 +118,7 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   watch("sidebar.position_start", side.show);
   watch("sidebar.visibility", rail.show);
   part("lay", "M3 4.5h14v11H3z|M7.5 4.5v11", row(s("side"), "", side), row(s("rail"), "", rail), slide("moon.bar.width", s("barw"), "", 420, 1400, 20, v => v + " px"), slide("moon.gap", s("gap"), "", 0, 24, 1, v => v + " px"),
-    tick("moon.start.moon", s("smoon")), tick("moon.start.sites", s("ssites")), row(s("bare"), s("bareS"), E("button.do", { onclick: () => mod("card").bare(top) }, s("open"))));
+    tick("moon.start.moon", s("smoon")), tick("moon.start.sites", s("ssites")), row(s("bare"), s("bareS"), E("button.do", { onclick: () => mod("card").bare(top) }, s("open"))), tick("moon.get.handoff", s("getOn"), s("getOnS")));
 }
 
 /* ── shield ── */

@@ -120,6 +120,7 @@ export const DEFAULTS = {
   "moon.vpn.way": "tor",
   "moon.spaces": "",
   "moon.guard.on": true,
+  "moon.get.handoff": true,
   "moon.shield.on": true,
   "moon.shield.ads": true,
   "moon.shield.trackers": true,
