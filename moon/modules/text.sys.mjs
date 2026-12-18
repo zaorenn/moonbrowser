@@ -31,6 +31,8 @@ const WORDS = {
   remove: ["Remove", "Kaldır"],
   removeAsk: ["Its tabs move to “{0}”.", "Sekmeleri “{0}” alanına geçer."],
   moveHere: ["Move to space", "Alana taşı"],
+  focusWait: ["{0} waits until your focus session ends", "{0} odak bitene kadar bekliyor"],
+  focusAnyway: ["Open it anyway (10 min)", "Yine de aç (10 dk)"],
   shelfLink: ["Put the link on the shelf", "Bağlantıyı rafa koy"],
   shelfText: ["Put the text on the shelf", "Metni rafa koy"],
   shelfPage: ["Put the page on the shelf", "Sayfayı rafa koy"],

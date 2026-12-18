@@ -141,3 +141,27 @@ test('the palette offers the links copied lately', { skip }, async () => {
   assert.equal(hidden, true);
   await f.run(() => ChromeUtils.importESModule('resource://moon/palette.sys.mjs').close(window));
 });
+
+// Akıllı Odak: while a working session runs, a distracting site waits, with a way to open it anyway.
+test('while working, a distracting site waits and can be opened anyway', { skip }, async () => {
+  const r = await f.run(() => {
+    const F = ChromeUtils.importESModule('resource://moon/focus.sys.mjs');
+    return [F.waits('www.youtube.com', ['youtube.com']), F.waits('m.youtube.com', ['youtube.com']), F.waits('box.com', ['x.com']), F.waits('youtube.com', ['youtube.com'], Date.now() + 1000)];
+  });
+  assert.deepEqual(r, [true, true, false, false]);
+  const at = `127.0.0.1:${net.port}`;
+  writeFileSync(join(f.shared, 'system.json'), JSON.stringify({ focus: true, focusMode: 'work', focusBlock: ['127.0.0.1'] }));
+  try {
+    assert.deepEqual(await f.run(() => ChromeUtils.importESModule('resource://moon/focus.sys.mjs').readFocus()), ['127.0.0.1']);
+    await f.run(url => { gBrowser.selectedTab = gBrowser.addTab(url, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); }, `http://${at}/`);
+    const said = await f.until(() => { const n = gBrowser.getNotificationBox(gBrowser.selectedBrowser).getNotificationWithValue('moon-focus'); return n && (n.messageText?.textContent || n.label || n.getAttribute('label') || 'shown'); }).catch(async e => { throw new Error(e.message + ' / ' + JSON.stringify(await f.run(() => [gBrowser.selectedBrowser.currentURI.spec, gBrowser.selectedBrowser.contentTitle, gBrowser.getNotificationBox(gBrowser.selectedBrowser).allNotifications.length]))); });
+    assert.match(said, /127\.0\.0\.1 (waits until your focus session ends|odak bitene kadar bekliyor)/);
+    assert.notEqual(await f.run(() => gBrowser.selectedBrowser.contentTitle), 'Files', 'the page was not loaded');
+    // anyway: it loads
+    await f.run(() => gBrowser.getNotificationBox(gBrowser.selectedBrowser).getNotificationWithValue('moon-focus').buttonContainer.querySelector('button').click());
+    assert.equal(await f.until(() => gBrowser.selectedBrowser.contentTitle === 'Files'), true);
+  } finally {
+    writeFileSync(join(f.shared, 'system.json'), JSON.stringify({ focus: false }));
+    await f.run(() => ChromeUtils.importESModule('resource://moon/focus.sys.mjs').readFocus());
+  }
+});
