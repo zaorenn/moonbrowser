@@ -1,11 +1,12 @@
-// Downloads go to MoonGet: a copy of MoonGet of its own (its data, its downloads and the family's shared folder in a temporary
-// folder), driven through its browser host as the browser drives it. MOONGET_EXE names the moonget.exe to copy.
+// The family: downloads go to MoonGet, the page in front to Ay Akışı, a right click to the shared shelf. MoonGet runs as a copy of
+// its own (its own data and downloads folder), driven through its browser host as the browser drives it. MOONGET_EXE names the moonget.exe to copy; FOOLMOON_EXE a launcher built to answer --shelf.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:net';
 import { open, nap } from './setup.mjs';
 import { web } from './web.mjs';
 
@@ -13,7 +14,8 @@ const source = process.env.MOONGET_EXE;
 const skip = !source || !existsSync(source) ? 'MOONGET_EXE is not set' : false;
 const BODY = 'x'.repeat(300_000);
 const sites = {};
-let f, net, root, exe, dl;
+let f, net, root, exe, dl, clips;
+const CLIPS = `\\\\.\\pipe\\fm-test-clips-${process.pid}`, asked = [];
 
 before(async () => {
   if (skip) return;
@@ -34,15 +36,19 @@ before(async () => {
     r.setHeader('content-disposition', 'attachment; filename="file.bin"');
     return BODY;
   };
+  // the launcher's clipboard history, as its pipe answers: a line asked, a line back
+  clips = createServer(s => { let got = ''; s.on('data', d => { got += d; if (got.includes('\n')) { asked.push(got.trim()); s.end(JSON.stringify([{ text: 'https://rust-lang.org/learn', app: 'Code', time: 2 }, { text: 'www.a.test', app: 'x', time: 1 }, { text: 'not a link', app: 'x', time: 0 }]) + '\n'); } }); });
+  await new Promise(r => clips.listen(CLIPS, r));
   f = await open({
     prefs: { ...net.prefs, 'browser.download.useDownloadDir': true, 'browser.download.dir': join(root, 'firefox'), 'browser.download.folderList': 2, 'browser.download.always_ask_before_handling_new_types': false, 'browser.download.alwaysOpenPanel': false },
     shared: { 'apps.json': JSON.stringify({ moonget: { exe, name: 'MoonGet' } }) },
-    env: { MOONBROWSER_FLOW: '1' },
+    env: { MOONBROWSER_FLOW: '1', FOOLMOON_CLIPS_PIPE: CLIPS },
   });
 });
 
 after(async () => {
   await f?.close();
+  clips?.close();
   net?.close();
   // only the copy this test started (found by where it runs from), never a MoonGet of the user's
   if (exe) try { execFileSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='moonget.exe'" | Where-Object { $_.ExecutablePath -eq '${exe}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`], { stdio: 'ignore' }); } catch {}
@@ -96,4 +102,42 @@ test('the page in front is told to the family, a private one is not', { skip }, 
   const told = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(told.title, 'Files');
   assert.match(told.args[0], /^http:\/\/127\.0\.0\.1:\d+\/$/);
+});
+
+// Evrensel Raf: what a right click puts on the family's shelf, through the launcher's command line.
+test('a link, the selection or the page goes on the shelf; nothing from a private window', { skip }, async () => {
+  const r = await f.run(() => {
+    const R = ChromeUtils.importESModule('resource://moon/shelf.sys.mjs');
+    return [
+      R.whatOf({ link: 'https://a.test/x', selection: 'hi', page: 'https://b.test/' }),
+      R.whatOf({ link: 'javascript:void(0)', selection: '  some words ', page: '' }),
+      R.whatOf({ page: 'https://b.test/p#top' }),
+      R.whatOf({ page: 'about:home' }),
+      R.whatOf({ link: 'https://a.test/x', isPrivate: true }),
+    ];
+  });
+  assert.deepEqual(r, [{ kind: 'link', value: 'https://a.test/x' }, { kind: 'text', value: 'some words' }, { kind: 'link', value: 'https://b.test/p' }, null, null]);
+});
+
+test('the launcher writes it to the shared shelf', { skip: skip || !process.env.FOOLMOON_EXE }, async () => {
+  const apps = JSON.parse(readFileSync(join(f.shared, 'apps.json'), 'utf8'));
+  writeFileSync(join(f.shared, 'apps.json'), JSON.stringify({ ...apps, launcher: { exe: resolve(process.env.FOOLMOON_EXE), name: 'FoolMoon' } }));
+  const ok = await f.run(() => ChromeUtils.importESModule('resource://moon/shelf.sys.mjs').put({ kind: 'text', value: 'cargo build --release' }));
+  assert.equal(ok, true);
+  const shelf = JSON.parse(readFileSync(join(f.shared, 'shelf.json'), 'utf8'));
+  assert.deepEqual(shelf.items.map(i => [i.kind, i.value, i.from]), [['text', 'cargo build --release', 'moonbrowser']]);
+});
+
+// Tek pano geçmişi: the palette opened empty offers the links copied lately anywhere, asked of the launcher's pipe.
+test('the palette offers the links copied lately', { skip }, async () => {
+  const r = await f.run(() => ChromeUtils.importESModule('resource://moon/palette.sys.mjs').linksOf('[{"text":"https://a.test"},{"text":"www.b.test"},{"text":"two words"},{"text":"ftp://c"}]'));
+  assert.deepEqual(r, ['https://a.test', 'https://www.b.test']);
+  await f.run(() => ChromeUtils.importESModule('resource://moon/palette.sys.mjs').open(window));
+  const chips = await f.until(() => { const s = document.getElementById('moon-clips'); return s && !s.hidden && [...s.querySelectorAll('.moon-clip')].map(b => b.textContent); });
+  assert.deepEqual(chips, ['rust-lang.org/learn', 'a.test']);
+  assert.deepEqual(asked, ['recent link 4']);
+  // typing hides them; the address bar's own results take their place
+  const hidden = await f.run(() => { gURLBar.inputField.value = 'r'; gURLBar.inputField.dispatchEvent(new Event('input')); return document.getElementById('moon-clips').hidden; });
+  assert.equal(hidden, true);
+  await f.run(() => ChromeUtils.importESModule('resource://moon/palette.sys.mjs').close(window));
 });
