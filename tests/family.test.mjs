@@ -102,6 +102,14 @@ test('the page in front is told to the family, a private one is not', { skip }, 
   const told = JSON.parse(readFileSync(file, 'utf8'));
   assert.equal(told.title, 'Files');
   assert.match(told.args[0], /^http:\/\/127\.0\.0\.1:\d+\/$/);
+  // and on the family's list of what was done, once however often it is seen
+  const seen = join(f.shared, 'seen.moonbrowser.json');
+  for (let i = 0; i < 30 && !existsSync(seen); i++) await nap(100);
+  const list = JSON.parse(readFileSync(seen, 'utf8'));
+  assert.equal(list[0].kind, 'page');
+  assert.equal(list[0].title, 'Files');
+  const again = await f.run(() => ChromeUtils.importESModule('resource://moon/flow.sys.mjs').withSeen([{ kind: 'page', title: 'A', sub: 'u' }, { kind: 'page', title: 'B', sub: 'v' }], { title: 'B', sub: 'v', args: [], at: 9 }));
+  assert.deepEqual(again.map(i => i.title), ['B', 'A']);
 });
 
 // Evrensel Raf: what a right click puts on the family's shelf, through the launcher's command line.
@@ -164,4 +172,27 @@ test('while working, a distracting site waits and can be opened anyway', { skip 
     writeFileSync(join(f.shared, 'system.json'), JSON.stringify({ focus: false }));
     await f.run(() => ChromeUtils.importESModule('resource://moon/focus.sys.mjs').readFocus());
   }
+});
+
+// Not her yerde: the selection, a link or the page goes to MoonNotes with the page it came from (the launcher's --note).
+test('what is sent to MoonNotes, with where it came from; nothing private', { skip }, async () => {
+  const r = await f.run(() => {
+    const R = ChromeUtils.importESModule('resource://moon/shelf.sys.mjs');
+    return [
+      R.noteOf({ selection: ' a quote ', page: 'https://a.test/p#x', title: 'A' }),
+      R.noteOf({ link: 'https://b.test/', page: 'https://a.test/p' }),
+      R.noteOf({ page: 'https://a.test/p', title: 'A [draft]' }),
+      R.noteOf({ selection: 'x', page: 'https://a.test/', isPrivate: true }),
+      R.noteOf({ page: 'about:home' }),
+      !!document.getElementById('moon-note'),
+    ];
+  });
+  assert.deepEqual(r, [
+    { text: 'a quote', at: 'https://a.test/p' },
+    { text: 'https://b.test/', at: 'https://a.test/p' },
+    { text: '[A draft](https://a.test/p)', at: '' },
+    null,
+    null,
+    true,
+  ]);
 });

@@ -32,6 +32,33 @@ export function whatOf({ link, selection, page, isPrivate }) {
   return null;
 }
 
+/**
+ * Not her yerde: what "Send to MoonNotes" sends, the selection (else the link, else the page by its title), with the page it came
+ * from. Nothing from a private window. Pure.
+ */
+export function noteOf({ link, selection, page, title, isPrivate }) {
+  if (isPrivate) return null;
+  const at = /^https?:\/\//i.test(page ?? "") ? page.replace(/#.*$/, "") : "";
+  const s = (selection ?? "").trim();
+  if (s) return { text: s.slice(0, 16000), at };
+  if (link && /^https?:\/\//i.test(link) && !/\s/.test(link)) return { text: link, at };
+  if (at) return { text: `[${(title || at).replace(/[\[\]]/g, "").trim()}](${at})`, at: "" };
+  return null;
+}
+
+/** Sends a note to MoonNotes through the launcher (`foolmoon.exe --note moonbrowser <where> <text>`); whether it took it. */
+export async function sendNote(note) {
+  const exe = await appExe("launcher");
+  if (!exe || !note) return false;
+  try {
+    const p = await lazy.Subprocess.call({ command: exe, arguments: ["--note", "moonbrowser", note.at, note.text], stderr: "ignore" });
+    return (await p.wait()).exitCode === 0;
+  } catch (e) {
+    console.warn("moon: note", e);
+    return false;
+  }
+}
+
 /** Puts it on the shelf; whether the launcher took it. */
 export async function put(what) {
   const exe = await appExe("launcher");
@@ -55,6 +82,22 @@ export function start() {
     let what = null;
     i.addEventListener("command", () => put(what));
     menu.insertBefore(i, doc.getElementById("context-sep-navigation")?.nextSibling ?? null);
+    const n = doc.createXULElement("menuitem");
+    n.id = "moon-note";
+    n.setAttribute("label", t("sendNote"));
+    let note = null;
+    n.addEventListener("command", () => sendNote(note));
+    menu.insertBefore(n, i.nextSibling);
+    const isPrivate = () => doc.documentElement.hasAttribute("privatebrowsingmode");
+    // Ctrl+Alt+N: the page in front, by its title, to MoonNotes
+    w.addEventListener("keydown", e => {
+      if (!(e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyN")) return;
+      const b = w.gBrowser?.selectedBrowser;
+      const it = noteOf({ page: b?.currentURI?.spec, title: b?.contentTitle, isPrivate: isPrivate() });
+      if (!it) return;
+      e.preventDefault();
+      sendNote(it);
+    }, true);
     menu.addEventListener("popupshowing", e => {
       if (e.target !== menu) return;
       const c = w.gContextMenu;
@@ -64,6 +107,14 @@ export function start() {
         page: c.onLink || c.isTextSelected || c.onImage || c.onTextInput ? "" : w.gBrowser.currentURI?.spec,
         isPrivate: doc.documentElement.hasAttribute("privatebrowsingmode"),
       });
+      note = c && noteOf({
+        link: c.onLink ? c.linkURL : "",
+        selection: c.isTextSelected ? c.selectionInfo?.fullText ?? c.textSelected : "",
+        page: w.gBrowser.currentURI?.spec,
+        title: w.gBrowser.selectedBrowser?.contentTitle,
+        isPrivate: isPrivate(),
+      });
+      n.hidden = !note;
       i.hidden = !what;
       if (what) i.setAttribute("label", t(what.kind === "text" ? "shelfText" : c.onLink ? "shelfLink" : "shelfPage"));
     });

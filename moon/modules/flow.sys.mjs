@@ -3,6 +3,9 @@
  * The same file as every FoolMoon app keeps (`handoff.moonbrowser.json` in the shared folder, foolmoon_core::handoff): its title,
  * its address, and what MoonBrowser is started with to open it again. A private window's pages are never told, nor what is not
  * a web page (the start page, settings).
+ *
+ * The same page goes on the family's list of what was done too (`seen.moonbrowser.json`, foolmoon_core::recent): the launcher's
+ * search finds it, the notch's day line shows it. Not while the user turned that list off (the shared flag `timeline`).
  */
 import { sharedDir } from "resource://moon/look.sys.mjs";
 import { onWindow } from "resource://moon/window.sys.mjs";
@@ -27,6 +30,27 @@ function tell(w) {
   if (key === last) return;
   last = key;
   IOUtils.writeJSON(PathUtils.join(sharedDir(), "handoff.moonbrowser.json"), item, { tmpPath: PathUtils.join(sharedDir(), "handoff.moonbrowser.json.tmp") }).catch(e => console.warn("moon: flow", e));
+  noteSeen(item).catch(e => console.warn("moon: seen", e));
+}
+
+const MOST = 300;
+
+/** The list with the page on top, once (foolmoon_core::recent::with). Pure. */
+export function withSeen(list, { title, sub, args, at }) {
+  const item = { kind: "page", title, sub, args, at };
+  return [item, ...(Array.isArray(list) ? list : []).filter(i => !(i.kind === "page" && i.title === title && i.sub === sub))].slice(0, MOST);
+}
+
+async function readJSON(file, fallback) {
+  try { return JSON.parse((await IOUtils.readUTF8(file)).replace(/^\uFEFF/, "")); } catch { return fallback; }
+}
+
+/** Puts the page on the family's list, unless the user turned the list off. */
+export async function noteSeen(item) {
+  const dir = sharedDir();
+  if ((await readJSON(PathUtils.join(dir, "system.json"), {}))?.timeline === false) return;
+  const file = PathUtils.join(dir, "seen.moonbrowser.json");
+  await IOUtils.writeJSON(file, withSeen(await readJSON(file, []), item), { tmpPath: file + ".tmp" });
 }
 
 /** Waits for the page to settle (a burst of redirects, a title that comes late), then tells it. */
