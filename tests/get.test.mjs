@@ -37,6 +37,7 @@ before(async () => {
   f = await open({
     prefs: { ...net.prefs, 'browser.download.useDownloadDir': true, 'browser.download.dir': join(root, 'firefox'), 'browser.download.folderList': 2, 'browser.download.always_ask_before_handling_new_types': false, 'browser.download.alwaysOpenPanel': false },
     shared: { 'apps.json': JSON.stringify({ moonget: { exe, name: 'MoonGet' } }) },
+    env: { MOONBROWSER_FLOW: '1' },
   });
 });
 
@@ -78,4 +79,21 @@ test('a download goes to MoonGet with the site cookies, and the browser keeps no
     return (await (await Downloads.getList(Downloads.ALL)).getAll()).length;
   });
   assert.equal(left, 0, "the browser's own list holds nothing of it");
+});
+
+// Ay Akışı: the page in front goes to the family's handoff file once it settles; a private page never does.
+test('the page in front is told to the family, a private one is not', { skip }, async () => {
+  const r = await f.run(() => {
+    const F = ChromeUtils.importESModule('resource://moon/flow.sys.mjs');
+    return [F.itemOf({ url: 'https://rust-lang.org/learn#x', title: 'Learn Rust' }, 5), F.itemOf({ url: 'https://a.test/', title: 'A', isPrivate: true }), F.itemOf({ url: 'about:settings', title: 'S' })];
+  });
+  assert.deepEqual(r[0], { title: 'Learn Rust', sub: 'https://rust-lang.org/learn', args: ['https://rust-lang.org/learn'], at: 5 });
+  assert.equal(r[1], null);
+  assert.equal(r[2], null);
+  // the page the download test opened, written once it settled
+  const file = join(f.shared, 'handoff.moonbrowser.json');
+  for (let i = 0; i < 80 && !existsSync(file); i++) await nap(100);
+  const told = JSON.parse(readFileSync(file, 'utf8'));
+  assert.equal(told.title, 'Files');
+  assert.match(told.args[0], /^http:\/\/127\.0\.0\.1:\d+\/$/);
 });
