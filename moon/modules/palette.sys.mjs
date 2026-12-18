@@ -9,8 +9,68 @@
  */
 import { onWindow } from "resource://moon/window.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
+import { el } from "resource://moon/dom.sys.mjs";
+import { setTimeout, clearTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
 const ON = "moon.palette";
+
+/* ── Tek pano geçmişi: the links copied lately anywhere (the launcher's clipboard history), offered when the palette opens empty ── */
+let asker = null, asked = 0;
+const waiting = new Map();
+/** One line asked of another FoolMoon app over its pipe, off the main thread; null when nobody answered in time. */
+export function askFamily(pipe, line, patience = 800) {
+  if (!asker) {
+    asker = new ChromeWorker("resource://moon/ask.worker.js");
+    asker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.answer); waiting.delete(data.id); };
+  }
+  const id = ++asked;
+  return new Promise(done => {
+    const late = setTimeout(() => { waiting.delete(id); done(null); }, patience);
+    waiting.set(id, a => { clearTimeout(late); done(a); });
+    asker.postMessage({ id, pipe, line });
+  });
+}
+const CLIPS = () => Services.env.get("FOOLMOON_CLIPS_PIPE") || "\\\\.\\pipe\\FoolMoon.Launcher.Clips";
+/** The links in an answer from the clipboard history, as addresses to open. Pure. */
+export function linksOf(answer) {
+  let list = [];
+  try { list = JSON.parse(answer ?? "[]"); } catch {}
+  return (Array.isArray(list) ? list : []).map(c => String(c?.text ?? "").trim()).filter(s => s && !/\s/.test(s))
+    .map(s => (/^www\./i.test(s) ? "https://" + s : s)).filter(s => /^https?:\/\//i.test(s)).slice(0, 4);
+}
+export async function copiedLinks() {
+  return linksOf(await askFamily(CLIPS(), "recent link 4"));
+}
+
+function clipsOf(w) {
+  const doc = w.document, view = w.gURLBar?.view?.panel;
+  if (!view) return null;
+  let s = doc.getElementById("moon-clips");
+  if (!s) {
+    s = el(doc, "div", { id: "moon-clips", hidden: true });
+    view.prepend(s);
+  }
+  return s;
+}
+
+async function offerCopied(w) {
+  const s = clipsOf(w);
+  if (!s) return;
+  s.hidden = true;
+  const links = await copiedLinks();
+  if (!isOpen(w) || w.gURLBar.value || !links.length) return;
+  const doc = w.document;
+  s.replaceChildren(el(doc, "span", { class: "moon-clips-say" }, t("copiedLinks")), ...links.map(url => {
+    const b = el(doc, "button", { class: "moon-clip", title: url }, url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""));
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.addEventListener("click", () => {
+      close(w);
+      w.openTrustedLinkIn(url, w.gBrowser.selectedTab.isEmpty ? "current" : "tab");
+    });
+    return b;
+  }));
+  s.hidden = false;
+}
 const on = () => Services.prefs.getBoolPref(ON, true);
 
 /** Opens the palette in window `w`, with `text` already typed. */
@@ -23,6 +83,7 @@ export function open(w, text = "") {
   u.value = text;
   u.select();
   u.startQuery({ allowAutofill: !!text, searchString: text, event: new w.CustomEvent("moon-palette") });
+  if (!text) offerCopied(w);
 }
 
 /** Puts the palette away; the address bar shows the page's address again. */
@@ -31,6 +92,8 @@ export function close(w, revert = true) {
   if (!root.hasAttribute("moon-palette")) return;
   root.removeAttribute("moon-palette");
   u.removeAttribute("placeholder");
+  const s = w.document.getElementById("moon-clips");
+  if (s) s.hidden = true;
   if (revert) {
     u.view.close();
     u.handleRevert();
@@ -71,6 +134,8 @@ function dress(w) {
     if (isOpen(w) && e.target === u) close(w);
   });
   w.gBrowser.tabContainer.addEventListener("TabSelect", () => close(w, false));
+  // typed: the address bar's own results take the place of the copied links
+  u.inputField.addEventListener("input", () => { const s = doc.getElementById("moon-clips"); if (s) s.hidden = s.hidden || !!u.value; });
 
   /* Ctrl+Shift+N: a private window (the engine's Ctrl+Shift+P stays too; a closed window comes back from the history menu) */
   w.addEventListener("keydown", e => {

@@ -323,6 +323,12 @@ sidebar-main:not([expanded]) #moon-panels { flex-direction: column; align-items:
 :root[moon-palette] #urlbar .urlbarView-row-inner { min-height: 40px; }
 :root[moon-palette] #urlbar .urlbarView-action { color: var(--moon-acc2) !important; }
 :root[moon-palette] #moon-vpn { display: none; }
+/* the links copied lately, above the results when the palette opens empty */
+#moon-clips { display: flex; align-items: center; gap: 6px; padding: 8px 12px 2px; overflow: hidden; }
+#moon-clips[hidden], :root:not([moon-palette]) #moon-clips { display: none; }
+.moon-clips-say { flex: none; font-size: 11px; color: var(--moon-ink3, GrayText); margin-inline-end: 2px; }
+.moon-clip { flex: 0 1 auto; min-width: 0; max-width: 220px; height: 26px; padding: 0 10px; border: 0; border-radius: 9px; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; font: inherit; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 120ms; }
+.moon-clip:hover { background: color-mix(in srgb, var(--moon-acc2, AccentColor) 22%, transparent); }
 @keyframes moon-palette-in { from { opacity: 0; translate: -50% -14px; scale: .975; } }
 @media (prefers-reduced-motion: reduce) { :root[moon-palette] #urlbar[breakout-extend] { animation: none; } #tabbrowser-tabbox, sidebar-main { transition: none; } }
 
