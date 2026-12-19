@@ -13,7 +13,7 @@ const TASKBAR: &str = r"Software\Mozilla\Firefox\TaskBarIDs";
 /// Every value written, as (key, name, data); `None` is the key's own value.
 pub fn values(exe: &Path) -> Vec<(String, Option<&'static str>, String)> {
     let x = exe.display().to_string();
-    let open = format!("\"{x}\" -osint -url \"%1\"");
+    let open = format!("\"{x}\" \"%1\"");
     let icon = format!("{x},0");
     let mut v = vec![
         (CLIENT.into(), None, "MoonBrowser".into()),
@@ -48,7 +48,12 @@ pub fn values(exe: &Path) -> Vec<(String, Option<&'static str>, String)> {
 #[cfg(windows)]
 pub fn take(exe: &Path, engine: &Path) {
     let want = values(exe);
-    if reg::get(CLIENT, Some("")).as_deref() != Some("MoonBrowser") || reg::get(&format!(r"{CLIENT}\shell\open\command"), None) != Some(format!("\"{}\"", exe.display())) {
+    let want_open = format!("\"{}\" \"%1\"", exe.display());
+    if reg::get(CLIENT, Some("")).as_deref() != Some("MoonBrowser")
+        || reg::get(&format!(r"{CLIENT}\shell\open\command"), None) != Some(format!("\"{}\"", exe.display()))
+        || reg::get(&format!(r"Software\Classes\{URL}\shell\open\command"), None).as_deref() != Some(want_open.as_str())
+        || reg::get(&format!(r"Software\Classes\{PAGE}\shell\open\command"), None).as_deref() != Some(want_open.as_str())
+    {
         for (k, n, d) in &want {
             reg::set(k, *n, d);
         }
@@ -136,7 +141,7 @@ mod tests {
         assert_eq!(has(r"Software\RegisteredApplications", Some("MoonBrowser")).unwrap(), format!(r"{CLIENT}\Capabilities"));
         assert_eq!(has(&format!(r"{CLIENT}\Capabilities\URLAssociations"), Some("https")).as_deref(), Some(URL));
         assert_eq!(has(&format!(r"{CLIENT}\Capabilities\FileAssociations"), Some(".pdf")).as_deref(), Some(PAGE));
-        assert!(has(&format!(r"Software\Classes\{URL}\shell\open\command"), None).unwrap().ends_with(r#"moonbrowser.exe" -osint -url "%1""#));
+        assert!(has(&format!(r"Software\Classes\{URL}\shell\open\command"), None).unwrap().ends_with(r#"moonbrowser.exe" "%1""#));
         assert!(v.iter().all(|(k, _, _)| !k.starts_with(r"Software\Classes\http") && !k.contains("FileExts")), "the user's own choice is never written");
     }
 

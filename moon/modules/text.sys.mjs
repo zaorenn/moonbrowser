@@ -54,6 +54,7 @@ const WORDS = {
   guardStay: ["I know this site", "Bu siteyi tanıyorum"],
   history: ["History", "Geçmiş"],
   bookmarks: ["Bookmarks", "Yer imleri"],
+  downloads: ["Downloads", "İndirilenler"],
   rest: ["Put the other tabs to rest", "Diğer sekmeleri uyut"],
   resting: ["Resting; wakes when you open it", "Uyuyor; açınca uyanır"],
   tune: ["Tune the home", "Ana sayfayı ayarla"],

@@ -104,6 +104,65 @@ fn failed(why: &str) -> String {
     }
 }
 
+/// Splits incoming CLI arguments into HTTP(S) URLs and sanitized args without Firefox's `-osint`/`-url` flags
+/// (which conflict with `-profile` on Windows and make Firefox ESR exit silently without opening the link).
+fn split_args(args: &[OsString]) -> (Vec<OsString>, Vec<String>, bool) {
+    let mut clean = Vec::with_capacity(args.len());
+    let mut urls = Vec::new();
+    let mut only_urls = true;
+    let mut i = 0;
+    while i < args.len() {
+        let s = args[i].to_string_lossy();
+        let low = s.to_ascii_lowercase();
+        if low == "-osint" {
+            i += 1;
+            continue;
+        }
+        if low == "-url" || low == "--url" {
+            if let Some(next) = args.get(i + 1) {
+                let u = next.to_string_lossy().into_owned();
+                let ul = u.to_ascii_lowercase();
+                if ul.starts_with("http://") || ul.starts_with("https://") {
+                    urls.push(u);
+                } else {
+                    only_urls = false;
+                }
+                clean.push(next.clone());
+                i += 2;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        if low.starts_with("http://") || low.starts_with("https://") {
+            urls.push(s.into_owned());
+        } else {
+            only_urls = false;
+        }
+        clean.push(args[i].clone());
+        i += 1;
+    }
+    let has_only_urls = only_urls && !urls.is_empty();
+    (clean, urls, has_only_urls)
+}
+
+/// Forwards URLs to an already-running MoonBrowser over its bridge pipe. Returns true when every URL was accepted.
+fn forward_urls(urls: &[String]) -> bool {
+    let timeout = std::time::Duration::from_millis(300);
+    for u in urls {
+        let safe = u.replace(['\t', '\r', '\n'], " ");
+        let Ok(ans) = foolmoon_core::pipe::ask(PIPE, &format!("open\t{safe}"), timeout) else {
+            return false;
+        };
+        let ok = serde_json::from_str::<serde_json::Value>(&ans)
+            .is_ok_and(|v| v.as_bool().unwrap_or(false) || v.get("ok").and_then(|x| x.as_bool()).unwrap_or(false));
+        if !ok {
+            return false;
+        }
+    }
+    !urls.is_empty()
+}
+
 /// Hands the start on to the engine: with the profile, the addresses, and nothing of Mozilla's own reporting.
 fn open(p: &Place, e: &engine::Engine, args: &[OsString]) -> std::io::Result<()> {
     let _ = std::fs::create_dir_all(&p.profile);
@@ -176,7 +235,11 @@ fn main() {
     }
     migrate(&p);
     let force = args.first().is_some_and(|a| a == "--update");
-    let rest: Vec<OsString> = args.into_iter().filter(|a| a != "--update").collect();
+    let raw: Vec<OsString> = args.into_iter().filter(|a| a != "--update").collect();
+    let (rest, urls, only_urls) = split_args(&raw);
+    if only_urls && !force && forward_urls(&urls) {
+        return;
+    }
     let e = match engine::here(&p.engines).into_iter().next() {
         Some(e) => e,
         None => match first(&p) {
@@ -198,4 +261,28 @@ fn main() {
         return;
     }
     later(&p, &e, force);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_args_strips_osint_and_url_flags() {
+        let a = |s: &str| OsString::from(s);
+        let (clean, urls, only) = split_args(&[a("-osint"), a("-url"), a("https://example.com/a")]);
+        assert_eq!(clean, vec![a("https://example.com/a")]);
+        assert_eq!(urls, vec!["https://example.com/a"]);
+        assert!(only);
+
+        let (clean, urls, only) = split_args(&[a("http://a.test"), a("-new-window")]);
+        assert_eq!(clean, vec![a("http://a.test"), a("-new-window")]);
+        assert_eq!(urls, vec!["http://a.test"]);
+        assert!(!only);
+
+        let (clean, urls, only) = split_args(&[a(r"C:\doc.pdf")]);
+        assert_eq!(clean, vec![a(r"C:\doc.pdf")]);
+        assert!(urls.is_empty());
+        assert!(!only);
+    }
 }

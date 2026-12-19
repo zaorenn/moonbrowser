@@ -25,6 +25,18 @@ function front() {
   return w;
 }
 
+/** Lets YouTube play audio/video without an extra click when opened from Alt+Space, unless the user explicitly blocked it. */
+export function allowYoutubeAutoplay() {
+  try {
+    const prin = Services.scriptSecurityManager.createContentPrincipalFromOrigin("https://www.youtube.com");
+    if (Services.perms.testExactPermissionFromPrincipal(prin, "autoplay-media") === Services.perms.UNKNOWN_ACTION) {
+      Services.perms.addFromPrincipal(prin, "autoplay-media", Services.perms.ALLOW_ACTION, Services.perms.EXPIRE_NEVER);
+    }
+  } catch (e) {
+    console.error("moon: yt autoplay", e);
+  }
+}
+
 const norm = s => (s ?? "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
 /** Open tabs that hold every word, the likelier first. */
 export function tabs(q, limit = 8) {
@@ -65,6 +77,20 @@ export const answers = {
     t?.documentGlobal.gBrowser.removeTab(t, { animate: true });
     return !!t;
   },
+  open(url) {
+    const target = typeof url === "string" ? url.trim() : "";
+    if (!/^https?:\/\//i.test(target)) return false;
+    allowYoutubeAutoplay();
+    const w = front();
+    if (!w) return false;
+    try {
+      w.gBrowser.selectedTab = w.gBrowser.addTrustedTab(target);
+      return true;
+    } catch (e) {
+      console.error("moon: pipe open", e);
+      return false;
+    }
+  },
   /** The page in front, for whoever notes where something came from. A private window is nobody's business. */
   now() {
     const w = win();
@@ -96,6 +122,7 @@ export function start() {
   const dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
   dir.initWithPath(sharedDir());
   if (!dir.exists()) dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
+  allowYoutubeAutoplay();
   on("shared", reread);
   on("show", front);
   on("quit", () => Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit));

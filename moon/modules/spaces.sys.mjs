@@ -20,10 +20,25 @@ const KEY = "moonSpace";
 const TOOLS = [
   ["history", "M3.5 10a6.5 6.5 0 1 0 1.9-4.6L3.5 7.3|M3.5 3.8v3.5H7|M10 6.5V10l2.5 1.6"],
   ["bookmarks", "M5.5 3.5h9v13L10 13l-4.5 3.5Z"],
+  ["downloads", "M10 3.5v8.5|M6.5 8.5L10 12l3.5-3.5|M4 15.5h12"],
   ["settings", "M3.5 6h8|M15 6h1.5|M3.5 14H5|M8.5 14h8|M13.2 4.2v3.6|M6.8 12.2v3.6"],
 ];
 function tool(w, k) {
   if (k === "settings") return ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(w);
+  if (k === "downloads") {
+    if (Services.prefs.getBoolPref("moon.get.handoff", true)) {
+      ChromeUtils.importESModule("resource://moon/get.sys.mjs").moonget().then(exe => {
+        if (exe) {
+          const { Subprocess } = ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs");
+          Subprocess.call({ command: exe, arguments: [] }).catch(() => w.openTrustedLinkIn("about:downloads", "tab"));
+        } else {
+          w.openTrustedLinkIn("about:downloads", "tab");
+        }
+      }).catch(() => w.openTrustedLinkIn("about:downloads", "tab"));
+      return;
+    }
+    return w.openTrustedLinkIn("about:downloads", "tab");
+  }
   return w.SidebarController.toggle(k === "history" ? "viewHistorySidebar" : "viewBookmarksSidebar");
 }
 let state = null;

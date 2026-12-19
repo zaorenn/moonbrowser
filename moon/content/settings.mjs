@@ -115,10 +115,14 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
 {
   const side = few([[true, s("left")], [false, s("right")]], () => get("sidebar.position_start"), v => set("sidebar.position_start", v));
   const rail = few([["always-show", s("always")], ["expand-on-hover", s("hover")], ["hide-sidebar", s("hide")]], () => get("sidebar.visibility"), v => set("sidebar.visibility", v));
+  const slayout = few(["shelf", "moon", "clock", "bare", "greet", "board", "card"].map(k => [k, s("layout_" + k)]), () => get("moon.start.layout") || "shelf", v => set("moon.start.layout", v));
   watch("sidebar.position_start", side.show);
   watch("sidebar.visibility", rail.show);
+  watch("moon.start.layout", slayout.show);
   part("lay", "M3 4.5h14v11H3z|M7.5 4.5v11", row(s("side"), "", side), row(s("rail"), "", rail), slide("moon.bar.width", s("barw"), "", 420, 1400, 20, v => v + " px"), slide("moon.gap", s("gap"), "", 0, 24, 1, v => v + " px"),
-    tick("moon.start.moon", s("smoon")), tick("moon.start.sites", s("ssites")), row(s("bare"), s("bareS"), E("button.do", { onclick: () => mod("card").bare(top) }, s("open"))), tick("moon.get.handoff", s("getOn"), s("getOnS")));
+    row(s("slayout"), "", slayout), tick("moon.start.moon", s("smoon")), tick("moon.start.sites", s("ssites")), tick("moon.start.icons", s("sicons"), s("siconsS")),
+    tick("moon.palette", s("palette"), s("paletteS")),
+    row(s("bare"), s("bareS"), E("button.do", { onclick: () => mod("card").bare(top) }, s("open"))), tick("moon.get.handoff", s("getOn"), s("getOnS")));
 }
 
 /* ── shield ── */
@@ -166,6 +170,14 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
     check.disabled = st.tor < 100 || !S.spaces().list.some(x => x.way === "tor");
   };
   T.onTunnel(show);
+  const vpnBanner = E("p.say", { hidden: true }, s("vpnActive"));
+  const vpnWay = few([["tor", s("torIs")], ["tunnel", s("proxy")]], () => get("moon.vpn.way") || "tor", v => set("moon.vpn.way", v));
+  const syncVpn = () => {
+    vpnWay.show();
+    vpnBanner.hidden = !get("moon.vpn.on");
+  };
+  watch("moon.vpn.on", syncVpn);
+  watch("moon.vpn.way", syncVpn);
   const ways = E("div.ways");
   const list = () => ways.replaceChildren(...S.spaces().list.map(sp => row(sp.name, "", few([["", s("direct")], ["tunnel", s("tunnel")], ["tor", s("torIs")]], () => S.spaceOf(sp.id).way, v => { S.change(sp.id, { way: v }); list(); show(T.state); }))));
   S.onSpaces(list);
@@ -174,7 +186,9 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   const said = () => { const p = T.proxy(); ok.textContent = !get("moon.tunnel.proxy") ? s("proxyNone") : p ? s("proxyOk", p.host, p.port) : s("proxyBad"); ok.toggleAttribute("bad", !!get("moon.tunnel.proxy") && !p); };
   watch("moon.tunnel.proxy", said);
   said();
-  part("tunnel", "M3 16.5V10a7 7 0 0 1 14 0v6.5|M7 16.5V11a3 3 0 0 1 6 0v5.5|M2 16.5h16", row(s("torIs"), "", say), up, E("div.acts", {}, check, go, stop), E("h2", {}, s("ways")), E("p.small", {}, s("waysS")), ways, row(s("proxy"), s("proxyS"), own, true), ok, E("p.say", {}, s("honest")));
+  part("tunnel", "M3 16.5V10a7 7 0 0 1 14 0v6.5|M7 16.5V11a3 3 0 0 1 6 0v5.5|M2 16.5h16", row(s("torIs"), "", say), up, E("div.acts", {}, check, go, stop),
+    tick("moon.vpn.on", s("vpnAll"), s("vpnAllS")), row(s("vpnWay"), "", vpnWay), vpnBanner,
+    E("h2", {}, s("ways")), E("p.small", {}, s("waysS")), ways, row(s("proxy"), s("proxyS"), own, true), ok, E("p.say", {}, s("honest")));
   show(T.state);
 }
 
