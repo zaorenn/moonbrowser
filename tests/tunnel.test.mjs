@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { open } from './setup.mjs';
 import { web } from './web.mjs';
 
-const helper = process.env.MOONTUNNEL ?? 'D:/foolmoon-eco/target/moonbrowser/debug/moontunnel.exe';
+const helper = process.env.MOONTUNNEL ?? 'target/debug/moontunnel.exe';
 let net, f;
 // how each request reached the little internet: a proxy asks with the whole address, the tunnel's door like a browser would itself
 const how = [];

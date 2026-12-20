@@ -286,12 +286,28 @@ const filter = {
   applyFilter(channel, given, answer) {
     const oa = channel.loadInfo?.originAttributes, jar = oa?.userContextId ?? 0;
     let s = ways.get(jar);
-    // per-tab VPN: isolate only this tab on a circuit of its own
-    if (!s && !here(channel.URI)) {
-      const browser = channel.loadInfo?.browsingContext?.top?.embedderElement;
-      const tab = browser?.ownerGlobal?.gBrowser?.getTabForBrowser?.(browser);
+    // per-tab VPN: isolate only this tab on a circuit of its own (match by browserId/topId/embedderElement)
+    if (!s && !here(channel.URI) && anyTabVpn()) {
+      const li = channel.loadInfo;
+      const bc = li?.browsingContext ?? li?.targetBrowsingContext ?? null;
+      const top = bc?.top ?? bc;
+      const bid = top?.browserId ?? bc?.browserId;
+      const tid = top?.id ?? bc?.id;
+      const emb = top?.embedderElement ?? null;
+      let tab = null;
+      for (const w of windows()) {
+        const g = w.gBrowser;
+        if (!g) continue;
+        tab = (emb && g.getTabForBrowser?.(emb))
+          || g.tabs.find(t => {
+            const tbc = t.linkedBrowser?.browsingContext;
+            return tbc && ((bid && tbc.browserId === bid) || (tid && tbc.id === tid));
+          })
+          || null;
+        if (tab) break;
+      }
       if (tab?.hasAttribute("moon-vpn")) {
-        s = { id: `tab-${tab.linkedPanel || "0"}`, way: tab.getAttribute("moon-vpn") === "tunnel" ? "tunnel" : vpnWay() };
+        s = { id: `tab-${tab.linkedPanel || bid || "0"}`, way: tab.getAttribute("moon-vpn") === "tunnel" ? "tunnel" : vpnWay() };
       }
     }
     // the VPN: a circuit of its own for each jar, and for private windows apart
