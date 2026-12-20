@@ -127,22 +127,27 @@ test('pages already open in a space that turns to the tunnel are taken into its 
   assert.ok(got[2].every(Boolean), JSON.stringify(got));
 });
 
-test("the VPN: one click sends every tab of the browser through Tor, a space with a way of its own keeps it, and off is off", async () => {
+test("the VPN: button toggles only the active tab; global VPN sends every tab through Tor, and off is off", async () => {
   // (the test before took the helper away)
   await f.run(h => Services.env.set("MOONBROWSER_TUNNEL", h.replaceAll("/", "\\")), helper);
   const home = await f.run(S => ChromeUtils.importESModule(S).spaces().list[0].id, M("spaces"));
   let n = how.length;
   assert.equal((await visit(home, "http://a.com/")).title, "A");
   assert.deepEqual(how.slice(n), ["a.com proxy"], "off: as before");
+  // Clicking the URL bar button toggles VPN for THIS tab only (global moon.vpn.on stays false)
   const st = await f.run(async () => {
     const b = document.getElementById("moon-vpn"), was = b.getAttribute("state");
     b.click();
     await new Promise(r => setTimeout(r, 300));
-    return [was, b.getAttribute("state"), b.getAttribute("aria-pressed"), Services.prefs.getBoolPref("moon.vpn.on")];
+    return [was, b.getAttribute("state"), b.getAttribute("aria-pressed"), Services.prefs.getBoolPref("moon.vpn.on"), gBrowser.selectedTab.hasAttribute("moon-vpn")];
   });
   assert.deepEqual(st.slice(0, 1), ["off"]);
   assert.ok(["starting", "on"].includes(st[1]), st[1]);
-  assert.deepEqual(st.slice(2), ["true", true]);
+  assert.deepEqual(st.slice(2), ["true", false, true]);
+  // Turn per-tab VPN off, then verify global VPN pref sends every tab & private window through Tor
+  await f.run(() => document.getElementById("moon-vpn").click());
+  assert.equal(await f.run(() => gBrowser.selectedTab.hasAttribute("moon-vpn")), false);
+  await f.run(() => Services.prefs.setBoolPref("moon.vpn.on", true));
   n = how.length;
   const on = await visit(home, "http://c.com/");
   assert.equal(on.title, "C");
@@ -163,7 +168,7 @@ test("the VPN: one click sends every tab of the browser through Tor, a space wit
   assert.equal(priv, "D");
   assert.deepEqual(how.slice(n), ["d.com tunnel"]);
   // off again: straight out, and the helper is let go (no space needs it)
-  await f.run(() => document.getElementById("moon-vpn").click());
+  await f.run(() => Services.prefs.setBoolPref("moon.vpn.on", false));
   n = how.length;
   assert.equal((await visit(home, "http://b.com/")).title, "B");
   assert.deepEqual(how.slice(n), ["b.com proxy"]);

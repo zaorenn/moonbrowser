@@ -84,7 +84,14 @@ export const answers = {
     const w = front();
     if (!w) return false;
     try {
-      w.gBrowser.selectedTab = w.gBrowser.addTrustedTab(target);
+      const sel = w.gBrowser.selectedTab;
+      const cur = sel?.linkedBrowser?.currentURI?.spec ?? "";
+      const isBlank = !cur || cur === "about:blank" || cur === "about:newtab" || cur.startsWith("chrome://moon/content/start.html");
+      if (Services.prefs.getBoolPref("moon.glance.external", true) && sel && !sel.closing && !isBlank) {
+        ChromeUtils.importESModule("resource://moon/glance.sys.mjs").glance(w, target, sel);
+      } else {
+        w.gBrowser.selectedTab = w.gBrowser.addTrustedTab(target);
+      }
       return true;
     } catch (e) {
       console.error("moon: pipe open", e);

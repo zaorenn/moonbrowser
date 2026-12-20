@@ -5,29 +5,84 @@
  */
 import { onWindow } from "resource://moon/window.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
+import { spaceOf } from "resource://moon/spaces.sys.mjs";
 
 const SYS = () => Services.scriptSecurityManager.getSystemPrincipal();
-const state = w => (w.moon.glance ??= { tab: null, from: null });
+const state = w => (w.moon.glance ??= { tab: null, from: null, onLoc: null });
 export const glanced = tab => tab?.hasAttribute("moon-glance") || tab?.hasAttribute("moon-glancing");
+
+function setUrl(w, url) {
+  const el = w.document.getElementById("moon-glance-url");
+  if (el) {
+    el.textContent = url || "";
+    el.setAttribute("tooltiptext", url || "");
+  }
+}
+
+function updateSpace(w) {
+  const el = w.document.getElementById("moon-glance-space");
+  if (el) {
+    const sp = spaceOf(w.moon?.space);
+    el.textContent = sp?.name || t("space");
+  }
+}
 
 function bar(w) {
   const doc = w.document;
   let b = doc.getElementById("moon-glance-bar");
-  if (b) return b;
+  if (b) {
+    updateSpace(w);
+    return b;
+  }
   b = doc.createXULElement("hbox");
   b.id = "moon-glance-bar";
-  for (const [id, label, f] of [["close", t("glanceClose"), () => close(w)], ["keep", t("glanceKeep"), () => keep(w)], ["beside", t("glanceBeside"), () => beside(w)]]) {
-    const x = doc.createXULElement("toolbarbutton");
-    x.className = "moon-glance-" + id;
-    x.setAttribute("tooltiptext", label);
-    x.addEventListener("command", f);
-    b.append(x);
-  }
+  b.setAttribute("align", "center");
+
+  const openBtn = doc.createXULElement("button");
+  openBtn.className = "moon-glance-open";
+  openBtn.setAttribute("label", `${t("glanceOpenSpace")} · Ctrl+O`);
+  openBtn.setAttribute("tooltiptext", `${t("glanceKeep")} (Ctrl+O)`);
+  openBtn.addEventListener("command", () => keep(w));
+  openBtn.addEventListener("click", () => keep(w));
+
+  const spaceBadge = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
+  spaceBadge.id = "moon-glance-space";
+  spaceBadge.className = "moon-glance-space";
+
+  const urlEl = doc.createElementNS("http://www.w3.org/1999/xhtml", "span");
+  urlEl.id = "moon-glance-url";
+  urlEl.className = "moon-glance-url";
+
+  const copyBtn = doc.createXULElement("toolbarbutton");
+  copyBtn.className = "moon-glance-copy";
+  copyBtn.setAttribute("tooltiptext", t("glanceCopy"));
+  copyBtn.addEventListener("command", () => {
+    const u = state(w).tab?.linkedBrowser?.currentURI?.spec || "";
+    if (!u) return;
+    try {
+      Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(u);
+      copyBtn.setAttribute("tooltiptext", t("glanceCopied"));
+      w.setTimeout(() => copyBtn.setAttribute("tooltiptext", t("glanceCopy")), 1500);
+    } catch {}
+  });
+
+  const besideBtn = doc.createXULElement("toolbarbutton");
+  besideBtn.className = "moon-glance-beside";
+  besideBtn.setAttribute("tooltiptext", t("glanceBeside"));
+  besideBtn.addEventListener("command", () => beside(w));
+
+  const closeBtn = doc.createXULElement("toolbarbutton");
+  closeBtn.className = "moon-glance-close";
+  closeBtn.setAttribute("tooltiptext", t("glanceClose"));
+  closeBtn.addEventListener("command", () => close(w));
+
+  b.append(openBtn, spaceBadge, urlEl, copyBtn, besideBtn, closeBtn);
   const veil = doc.createXULElement("box");
   veil.id = "moon-glance-veil";
   veil.addEventListener("click", () => close(w));
   // (beside the panels, not among them: the panels' box draws only its panels)
   doc.getElementById("tabbrowser-tabbox").append(veil, b);
+  updateSpace(w);
   return b;
 }
 
@@ -36,6 +91,8 @@ export function glance(w, url, from) {
   if (s.tab && !s.tab.closing) {
     // a link glanced from the glance itself takes its place
     s.tab.linkedBrowser.fixupAndLoadURIString(url, { triggeringPrincipal: SYS() });
+    setUrl(w, url);
+    updateSpace(w);
     return s.tab;
   }
   const tab = g.addTab(url, {
@@ -50,19 +107,35 @@ export function glance(w, url, from) {
   from.setAttribute("moon-glancing", "");
   Object.assign(s, { tab, from });
   bar(w);
+  setUrl(w, url);
   g.addTabSplitView([from, tab], {});
   g.selectedTab = tab;
   w.document.documentElement.setAttribute("moon-glance", "");
+  const onLoc = {
+    QueryInterface: ChromeUtils.generateQI(["nsIWebProgressListener", "nsISupportsWeakReference"]),
+    onLocationChange(_wp, _req, loc) {
+      if (state(w).tab === tab) setUrl(w, loc?.spec || "");
+    },
+  };
+  s.onLoc = onLoc;
+  try {
+    tab.linkedBrowser.addProgressListener(onLoc, Ci.nsIWebProgress.NOTIFY_LOCATION);
+  } catch {}
   return tab;
 }
 
 function end(w) {
   const s = state(w);
+  if (s.tab && s.onLoc) {
+    try {
+      s.tab.linkedBrowser?.removeProgressListener(s.onLoc);
+    } catch {}
+  }
   w.document.documentElement.removeAttribute("moon-glance");
   s.from?.removeAttribute("moon-glancing");
   s.tab?.removeAttribute("moon-glance");
   const r = { ...s };
-  s.tab = s.from = null;
+  s.tab = s.from = s.onLoc = null;
   return r;
 }
 
@@ -111,7 +184,14 @@ export function start() {
       if (s.tab && g.selectedTab !== s.tab && g.selectedTab !== s.from) close(w);
     });
     w.addEventListener("keydown", e => {
-      if (e.key === "Escape" && state(w).tab && !e.defaultPrevented) close(w);
-    });
+      if (!state(w).tab) return;
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === "KeyO") {
+        e.preventDefault();
+        e.stopPropagation();
+        keep(w);
+        return;
+      }
+      if (e.key === "Escape" && !e.defaultPrevented) close(w);
+    }, true);
   });
 }

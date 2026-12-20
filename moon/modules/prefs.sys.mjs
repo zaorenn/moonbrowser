@@ -117,6 +117,7 @@ export const DEFAULTS = {
   "moon.start.icons": true,
   "moon.start.layout": "shelf",
   "moon.palette": true,
+  "moon.glance.external": true,
   "moon.vpn.on": false,
   "moon.vpn.way": "tor",
   "moon.spaces": "",

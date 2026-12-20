@@ -89,11 +89,14 @@ export function start() {
     n.addEventListener("command", () => sendNote(note));
     menu.insertBefore(n, i.nextSibling);
     const isPrivate = () => doc.documentElement.hasAttribute("privatebrowsingmode");
-    // Ctrl+Alt+N: the page in front, by its title, to MoonNotes
+    // Ctrl+Alt+N or Alt+Shift+N: selected text (if any) or the page in front, to MoonNotes
     w.addEventListener("keydown", e => {
-      if (!(e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyN")) return;
+      const ctrlAltN = e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyN";
+      const altShiftN = !e.ctrlKey && e.altKey && e.shiftKey && e.code === "KeyN";
+      if (!ctrlAltN && !altShiftN) return;
       const b = w.gBrowser?.selectedBrowser;
-      const it = noteOf({ page: b?.currentURI?.spec, title: b?.contentTitle, isPrivate: isPrivate() });
+      const sel = w.gContextMenu?.isTextSelected ? w.gContextMenu.selectionInfo?.fullText ?? "" : "";
+      const it = noteOf({ selection: sel, page: b?.currentURI?.spec, title: b?.contentTitle, isPrivate: isPrivate() });
       if (!it) return;
       e.preventDefault();
       sendNote(it);

@@ -135,11 +135,41 @@ export function proxy(text = Services.prefs.getStringPref("moon.tunnel.proxy", "
 const VPN = "moon.vpn.on", VIA = "moon.vpn.way";
 export const vpnOn = () => Services.prefs.getBoolPref(VPN, false);
 export const vpnWay = () => (Services.prefs.getStringPref(VIA, "tor") === "tunnel" ? "tunnel" : "tor");
-/** off, starting, on or failed: as the button shows it. */
-export function vpnState() {
-  if (!vpnOn()) return "off";
+export const tabVpn = tab => !!tab?.hasAttribute?.("moon-vpn");
+function anyTabVpn() {
+  for (const w of windows()) {
+    for (const tab of w.gBrowser?.tabs ?? []) {
+      if (tabVpn(tab)) return true;
+    }
+  }
+  return false;
+}
+function routeState(active) {
+  if (!active) return "off";
   if (vpnWay() === "tunnel") return proxy() ? "on" : "failed";
   return state.failed ? "failed" : state.door && state.tor >= 100 ? "on" : "starting";
+}
+/** off, starting, on or failed: as the global VPN reports it. */
+export function vpnState() {
+  return routeState(vpnOn());
+}
+/** Per-tab VPN toggle: routes only this tab through Tor/proxy without slowing down the rest of the browser. */
+export function setTabVpn(w, tab, on) {
+  if (!tab || tab.closing) return;
+  if (on) {
+    tab.setAttribute("moon-vpn", vpnWay());
+    if (vpnWay() === "tor") warm().catch(() => {});
+  } else {
+    tab.removeAttribute("moon-vpn");
+    if (!vpnOn() && !anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
+  }
+  showVpn(w);
+  const spec = tab.linkedBrowser?.currentURI?.spec ?? "";
+  if (/^https?:/i.test(spec)) {
+    try {
+      w.gBrowser.reloadTab(tab);
+    } catch {}
+  }
 }
 /** A page on this PC is not sent away. */
 function here(uri) {
@@ -152,10 +182,19 @@ function here(uri) {
 function showVpn(w) {
   const b = w.document.getElementById("moon-vpn");
   if (!b) return;
-  const st = vpnState(), tor = vpnWay() === "tor";
+  const tabOn = tabVpn(w.gBrowser?.selectedTab);
+  const allOn = vpnOn();
+  const st = routeState(tabOn || allOn), tor = vpnWay() === "tor";
   b.setAttribute("state", st);
   b.setAttribute("aria-pressed", st !== "off");
-  b.setAttribute("title", st === "off" ? t("vpnOff") : st === "on" ? t(tor ? "vpnOnTor" : "vpnOnOwn") : st === "starting" ? t("vpnStarting", Math.max(0, state.tor)) : t("vpnFailed", tor ? state.failed || "Tor" : t("vpnNoProxy")));
+  b.toggleAttribute("tab-only", tabOn && !allOn);
+  const title =
+    st === "off" ? t("vpnOff")
+      : st === "starting" ? t("vpnStarting", Math.max(0, state.tor))
+        : st === "failed" ? t("vpnFailed", tor ? state.failed || "Tor" : t("vpnNoProxy"))
+          : tabOn && !allOn ? t(tor ? "vpnTabOnTor" : "vpnTabOnOwn")
+            : t(tor ? "vpnOnTor" : "vpnOnOwn");
+  b.setAttribute("title", title);
 }
 function vpnButton(w) {
   const doc = w.document, box = doc.querySelector("#urlbar .urlbar-input-container");
@@ -163,36 +202,72 @@ function vpnButton(w) {
   const b = doc.createElementNS("http://www.w3.org/1999/xhtml", "button");
   b.id = "moon-vpn";
   b.textContent = "VPN";
-  b.addEventListener("click", () => Services.prefs.setBoolPref(VPN, !vpnOn()));
+  b.addEventListener("click", () => {
+    const tab = w.gBrowser?.selectedTab;
+    if (tab) setTabVpn(w, tab, !tabVpn(tab));
+  });
   b.addEventListener("contextmenu", e => {
     e.preventDefault();
     menu.openPopup(b, "after_start", 0, 4, true, false, e);
   });
   // (the address bar takes a press for itself otherwise)
   b.addEventListener("mousedown", e => e.stopPropagation());
-  // right click: which way, and the settings
+  // right click: which way, global toggle, and the settings
   const menu = doc.createXULElement("menupopup");
   menu.id = "moon-vpn-menu";
-  const item = (label, f, way) => {
+  const item = (label, f, way, kind = "radio") => {
     const m = doc.createXULElement("menuitem");
     m.setAttribute("label", label);
-    if (way) m.setAttribute("type", "radio"), m.setAttribute("name", "moon-vpn-way"), (m.dataset.way = way);
+    if (way) m.setAttribute("type", kind), m.setAttribute("name", "moon-vpn-way"), (m.dataset.way = way);
+    else if (kind === "checkbox") m.setAttribute("type", "checkbox");
     m.addEventListener("command", f);
     return m;
   };
-  menu.append(item(t("vpnTor"), () => Services.prefs.setStringPref(VIA, "tor"), "tor"), item(t("vpnOwn"), () => Services.prefs.setStringPref(VIA, "tunnel"), "tunnel"), doc.createXULElement("menuseparator"), item(t("cutSettings"), () => ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(w, "tunnel")));
+  const allItem = item(t("vpnAllMenu"), () => Services.prefs.setBoolPref(VPN, !vpnOn()), "", "checkbox");
+  menu.append(
+    item(t("vpnTor"), () => Services.prefs.setStringPref(VIA, "tor"), "tor"),
+    item(t("vpnOwn"), () => Services.prefs.setStringPref(VIA, "tunnel"), "tunnel"),
+    doc.createXULElement("menuseparator"),
+    allItem,
+    doc.createXULElement("menuseparator"),
+    item(t("cutSettings"), () => ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(w, "tunnel"), "", "normal"),
+  );
   menu.addEventListener("popupshowing", () => {
     for (const m of menu.querySelectorAll("[data-way]")) m.setAttribute("checked", m.dataset.way === vpnWay());
     menu.querySelector('[data-way="tunnel"]').disabled = !proxy();
+    allItem.setAttribute("checked", String(vpnOn()));
   });
   doc.getElementById("mainPopupSet").append(menu);
   box.prepend(b);
+  // Tab context menu entry: toggle VPN for the right-clicked tab only
+  const tmenu = doc.getElementById("tabContextMenu");
+  if (tmenu && !doc.getElementById("moon-tab-vpn-item")) {
+    const ti = doc.createXULElement("menuitem");
+    ti.id = "moon-tab-vpn-item";
+    ti.setAttribute("type", "checkbox");
+    ti.setAttribute("label", t("vpnTabMenu"));
+    ti.addEventListener("command", () => {
+      const target = w.TabContextMenu?.contextTab || w.gBrowser?.selectedTab;
+      if (target) setTabVpn(w, target, !tabVpn(target));
+    });
+    tmenu.addEventListener("popupshowing", () => {
+      const target = w.TabContextMenu?.contextTab || w.gBrowser?.selectedTab;
+      ti.setAttribute("checked", String(tabVpn(target)));
+    });
+    tmenu.insertBefore(ti, doc.getElementById("context_pinTab") ?? null);
+  }
+  w.gBrowser?.tabContainer?.addEventListener("TabSelect", () => showVpn(w));
+  w.gBrowser?.tabContainer?.addEventListener("TabClose", () => {
+    w.setTimeout(() => {
+      if (!vpnOn() && !anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
+    }, 50);
+  });
   showVpn(w);
 }
 function vpnChanged() {
-  if (vpnOn() && vpnWay() === "tor") warm().catch(() => {});
-  // off, and no space goes through Tor: the helper is not kept for nothing
-  else if (!spaces().list.some(s => s.way === "tor")) cut();
+  if ((vpnOn() || anyTabVpn()) && vpnWay() === "tor") warm().catch(() => {});
+  // off, and no space or tab goes through Tor: the helper is not kept for nothing
+  else if (!anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
   tell();
 }
 
@@ -211,6 +286,14 @@ const filter = {
   applyFilter(channel, given, answer) {
     const oa = channel.loadInfo?.originAttributes, jar = oa?.userContextId ?? 0;
     let s = ways.get(jar);
+    // per-tab VPN: isolate only this tab on a circuit of its own
+    if (!s && !here(channel.URI)) {
+      const browser = channel.loadInfo?.browsingContext?.top?.embedderElement;
+      const tab = browser?.ownerGlobal?.gBrowser?.getTabForBrowser?.(browser);
+      if (tab?.hasAttribute("moon-vpn")) {
+        s = { id: `tab-${tab.linkedPanel || "0"}`, way: tab.getAttribute("moon-vpn") === "tunnel" ? "tunnel" : vpnWay() };
+      }
+    }
     // the VPN: a circuit of its own for each jar, and for private windows apart
     if (!s && vpnOn() && !here(channel.URI)) s = { id: `vpn-${oa?.privateBrowsingId ? "p" : ""}${jar}`, way: vpnWay() };
     if (!s) return answer.onProxyFilterResult(given);
