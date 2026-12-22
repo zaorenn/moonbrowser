@@ -29,6 +29,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "v$(grep -m1 '^version' Cargo.toml | sed 's/[^"]*"\([^"]*\)".*/\1/')" = "$GITHUB_REF_NAME"
+
       - name: Engine for the tests (Firefox ESR, from Mozilla, checked)
         id: engine
         run: |
