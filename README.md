@@ -49,7 +49,7 @@ asks for no administrator, and gives everything back when it is removed (your pr
 cargo test                                   # the program: fetching, checking, laying, Windows
 node scripts/engine.mjs ..\engine             # an engine for the browser tests, from Mozilla, checked
 $env:MOONBROWSER_ENGINE = "..\engine\x\core"
-node --test --test-concurrency=1 tests/       # the interface in the real engine
+node --test --test-concurrency=1 "tests/*.test.mjs"       # the interface in the real engine
 cargo build --release; node scripts/payload.mjs target/release dist/moonbrowser; node crates/foolmoon-core/kit/pack.mjs dist/moonbrowser dist/out
 ```
 

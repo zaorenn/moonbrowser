@@ -44,7 +44,7 @@ jobs:
       - name: Browser tests
         env:
           MOONTUNNEL: target/debug/moontunnel.exe
-        run: node --test --test-concurrency=1 tests/
+        run: node --test --test-concurrency=1 "tests/*.test.mjs"
 
       - name: Build
         run: cargo build --release --workspace
