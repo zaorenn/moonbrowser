@@ -13,14 +13,18 @@ test('Ctrl+T opens the palette in the middle of the window, and Escape leaves no
     const n = gBrowser.tabs.length, root = document.documentElement;
     // the key's own command, as Ctrl+T sends it
     document.getElementById('cmd_newNavigatorTabNoEvent').doCommand();
-    await new Promise(r => setTimeout(r, 600));
-    const u = gURLBar.getBoundingClientRect(), w = innerWidth;
+    // it springs into place; a slow machine takes longer
+    let u, w;
+    const there = () => { u = gURLBar.getBoundingClientRect(); w = innerWidth; return Math.abs(u.x + u.width / 2 - w / 2) < 10 && u.y > 60; };
+    for (let i = 0; i < 100 && !there(); i++) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 400));
+    there();
     const shown = { open: root.hasAttribute('moon-palette'), focused: document.activeElement === gURLBar.inputField, middle: Math.abs(u.x + u.width / 2 - w / 2) < 10, below: u.y > 60, tabs: gBrowser.tabs.length - n };
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await new Promise(r => setTimeout(r, 100));
-    return { shown, after: { open: root.hasAttribute('moon-palette'), tabs: gBrowser.tabs.length - n } };
+    return { shown, at: [u.x, u.y, u.width, w, innerHeight], after: { open: root.hasAttribute('moon-palette'), tabs: gBrowser.tabs.length - n } };
   });
-  assert.deepEqual(r.shown, { open: true, focused: true, middle: true, below: true, tabs: 0 });
+  assert.deepEqual(r.shown, { open: true, focused: true, middle: true, below: true, tabs: 0 }, `x, y, width, window: ${r.at}`);
   assert.deepEqual(r.after, { open: false, tabs: 0 });
 });
 

@@ -49,7 +49,9 @@ test('spaces: tabs stay with theirs, the last one closed leaves an empty page, a
 test('spaces are written for the other apps, and a change of theirs is taken', async () => {
   await f.run(async M => { const s = ChromeUtils.importESModule(M); s.add('Okul'); await new Promise(r => setTimeout(r, 300)); }, M('spaces'));
   const v = JSON.parse(readFileSync(join(f.shared, 'spaces.json'), 'utf8'));
-  assert.deepEqual(v.list.map(s => s.name), ['Ev', 'Okul']);
+  // the first space is named in the engine's language
+  assert.ok(['Ev', 'Home'].includes(v.list[0].name), v.list[0].name);
+  assert.deepEqual(v.list.slice(1).map(s => s.name), ['Okul']);
   assert.equal(v.active, v.list[0].id);
 });
 test('a space with cookies of its own is signed in apart', async () => {
@@ -85,7 +87,7 @@ test('a tab that rests gives its process back, keeps its place and wakes', async
   assert.deepEqual(got, [false, true, 'B sayfası', false, false]);
 });
 test('a wave goes out over the shared folder and cleans up after itself', async () => {
-  const n = await f.run(async M => { const m = ChromeUtils.importESModule(M); await m.tide(100, 100); const during = document.querySelectorAll('.moon-tide').length; await new Promise(r => setTimeout(r, 1800)); return [during, document.querySelectorAll('.moon-tide').length]; }, M('motion'));
+  const n = await f.run(async M => { const m = ChromeUtils.importESModule(M); /* build machines have animations off, and then there is rightly no wave */ Services.prefs.setIntPref('ui.prefersReducedMotion', 0); while (matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise(r => setTimeout(r, 20)); await m.tide(100, 100); const during = document.querySelectorAll('.moon-tide').length; await new Promise(r => setTimeout(r, 1800)); return [during, document.querySelectorAll('.moon-tide').length]; }, M('motion'));
   assert.deepEqual(n, [1, 0]);
   assert.ok(JSON.parse(readFileSync(join(f.shared, 'tide.json'), 'utf8')).at > 0);
 });

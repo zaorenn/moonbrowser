@@ -40,10 +40,13 @@ jobs:
           FOOLMOON_SHARED: ${{ runner.temp }}\foolmoon-shared
         run: cargo test --workspace
 
+      - name: The tunnel for the browser tests
+        run: cargo build -p moontunnel
+
       # the interface, in the real engine: look, spaces, rest, shield, guard, tunnel, settings
       - name: Browser tests
         env:
-          MOONTUNNEL: target/debug/moontunnel.exe
+          MOONTUNNEL: ${{ github.workspace }}\target\debug\moontunnel.exe
         run: node --test --test-concurrency=1 "tests/*.test.mjs"
 
       - name: Build
