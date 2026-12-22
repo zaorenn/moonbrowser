@@ -21,6 +21,8 @@ export const DEFAULTS = {
   "browser.startup.homepage_override.mstone": "ignore",
   "browser.preferences.moreFromMozilla": false,
   "browser.uitour.enabled": false,
+  // the first private window would put a shortcut of its own into Start, and that one opens the engine without MoonBrowser
+  "browser.privateWindowSeparation.enabled": false,
   "browser.urlbar.trending.featureGate": false,
   "browser.newtabpage.activity-stream.showSponsored": false,
   "browser.newtabpage.activity-stream.showSponsoredTopSites": false,

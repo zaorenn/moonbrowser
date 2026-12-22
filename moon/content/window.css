@@ -327,13 +327,15 @@ sidebar-main:not([expanded]) #moon-panels { flex-direction: column; align-items:
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
 
 /* ── the palette: Ctrl+T brings the address into the middle of the window, over the page softened behind glass ── */
-:root[moon-palette] #urlbar[breakout-extend] {
+:root[moon-palette] #urlbar[breakout] {
   position: fixed !important; inset: 17vh auto auto 50% !important; translate: -50% 0;
   width: min(720px, calc(100vw - 96px)) !important; max-width: none !important;
   --urlbar-min-height: 52px !important; font-size: 15.5px;
   animation: moon-palette-in 300ms var(--moon-spring) both;
 }
-:root[moon-palette] #urlbar[breakout-extend] > .urlbar-background {
+/* (not [breakout-extend]: with nothing to suggest the address does not extend, and would stay up in its groove) */
+:root[moon-palette] #urlbar[breakout] > .urlbar-background {
+  background: var(--moon-glass2) !important; backdrop-filter: blur(var(--moon-glass-blur)) saturate(1.5);
   border-radius: 20px !important; animation: none;
   box-shadow: var(--moon-lift), 0 40px 120px -30px #000d, inset 0 0 0 var(--moon-fine) var(--moon-rim-hi) !important;
 }
@@ -351,7 +353,7 @@ sidebar-main:not([expanded]) #moon-panels { flex-direction: column; align-items:
 .moon-clip { flex: 0 1 auto; min-width: 0; max-width: 220px; height: 26px; padding: 0 10px; border: 0; border-radius: 9px; background: color-mix(in srgb, currentColor 8%, transparent); color: inherit; font: inherit; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 120ms; }
 .moon-clip:hover { background: color-mix(in srgb, var(--moon-acc2, AccentColor) 22%, transparent); }
 @keyframes moon-palette-in { from { opacity: 0; translate: -50% -14px; scale: .975; } }
-@media (prefers-reduced-motion: reduce) { :root[moon-palette] #urlbar[breakout-extend] { animation: none; } #tabbrowser-tabbox, sidebar-main { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root[moon-palette] #urlbar[breakout] { animation: none; } #tabbrowser-tabbox, sidebar-main { transition: none; } }
 
 /* ── the moon at the top left is the menu ── */
 :root[moon-logo] #PanelUI-button { order: -1; margin-inline: 4px 0 !important; padding: 0 !important; border: 0 !important; }

@@ -89,3 +89,18 @@ test('Ctrl+Shift+N opens a private window', async () => {
   });
   assert.deepEqual(r, { priv: true, dressed: true });
 });
+
+test('with nothing to suggest the palette opens in the middle all the same', async () => {
+  const none = ['topsites', 'history', 'bookmark', 'openpage', 'trending', 'quickactions', 'engines', 'recentsearches'].map(n => 'browser.urlbar.suggest.' + n);
+  const at = await f.run(async none => {
+    none.forEach(n => Services.prefs.setBoolPref(n, false));
+    document.getElementById('cmd_newNavigatorTabNoEvent').doCommand();
+    await new Promise(r => setTimeout(r, 1000));
+    const u = document.getElementById('urlbar').getBoundingClientRect(), at = { off: Math.round(Math.abs(u.x + u.width / 2 - innerWidth / 2)), y: u.y, extended: document.getElementById('urlbar').hasAttribute('breakout-extend') };
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    none.forEach(n => Services.prefs.clearUserPref(n));
+    return at;
+  }, none);
+  assert.equal(at.extended, false, 'nothing was suggested');
+  assert.ok(at.off < 10 && at.y > 60, JSON.stringify(at));
+});
