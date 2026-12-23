@@ -26,6 +26,9 @@ test('a pinned tab nobody opened has no process, and keeps its mark', async () =
 test('the wall comes to rest when no one touches the page, and wakes at a touch', async () => {
   const drawn = () => f.run(() => { const c = gBrowser.selectedBrowser.contentDocument.querySelector('#wall canvas'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.reduce((a, v) => (a * 31 + v) % 1000003, 7); });
   await f.until(() => gBrowser.selectedBrowser.contentDocument?.querySelector('#wall canvas'));
+  // (motion is on, also where Windows has it turned off, as GitHub's machines do)
+  await f.run(() => Services.prefs.setIntPref('ui.prefersReducedMotion', 0));
+  await f.run(() => gBrowser.selectedBrowser.contentWindow.moonHome.wall());
   await nap(17500);
   const one = await drawn();
   await nap(1500);
