@@ -252,3 +252,12 @@ html:is([moon-material="glass"], [moon-material="crystal"])[layout="shelf"][wall
   box-shadow: var(--moon-lq-shade), inset 1px 1px 0 -.2px var(--moon-lq-hi), inset -1px -1px 0 -.2px var(--moon-lq-lo), inset 0 0 0 .7px var(--moon-lq-lo), inset 0 0 12px -5px color-mix(in srgb, var(--moon-lq-hi) 60%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) { html:is([moon-material="glass"], [moon-material="crystal"])[walled] :is(#groove, #often a, #engines, #tuning, main) { background: var(--moon-stone); backdrop-filter: none; } }
+
+/* the way in from another browser */
+#bring { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 18px 0 0; padding: 9px 10px 9px 16px; border-radius: var(--moon-r3); background: var(--moon-bump); box-shadow: var(--moon-raise-1); color: var(--moon-ink2); font-size: 13px; }
+#bring[hidden] { display: none; }
+#bring button { all: unset; padding: 5px 12px; border-radius: var(--moon-r2); color: var(--moon-ink); font-weight: 500; }
+#bring button:not(.no) { background: var(--moon-sunk); box-shadow: var(--moon-sink-1); }
+#bring button.no { color: var(--moon-ink3); }
+#bring button:hover { color: var(--moon-acc2); }
+#bring button:focus-visible { outline: 2px solid var(--moon-acc2); }

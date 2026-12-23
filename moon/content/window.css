@@ -205,6 +205,10 @@ sidebar-main:not([expanded]) .moon-tools { flex-direction: column; margin-top: 6
 .moon-flip > i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--moon-ink); transition: transform 320ms var(--moon-spring); }
 .moon-flip[aria-checked="true"] > i::before { opacity: 1; }
 .moon-flip[aria-checked="true"] > i::after { transform: translateX(16px); }
+.moon-sites { display: flex; flex-wrap: wrap; gap: 6px; max-height: 96px; overflow: auto; }
+.moon-sites > button { all: unset; display: flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 8px; border-radius: var(--moon-r2); background: var(--moon-bump); box-shadow: var(--moon-raise-1); font-size: 12px; }
+.moon-sites > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moon-sites > button:hover, .moon-sites > button:focus-visible { color: var(--moon-acc2); }
 .moon-cut { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: var(--moon-r2); background: var(--moon-sunk); box-shadow: var(--moon-sink-1); }
 .moon-cut > button { all: unset; text-align: center; padding: 5px 4px; border-radius: calc(var(--moon-r2) - 2px); color: var(--moon-ink2); }
 .moon-cut > button[aria-checked="true"] { background: var(--moon-bump); box-shadow: var(--moon-raise-1); color: var(--moon-ink); }

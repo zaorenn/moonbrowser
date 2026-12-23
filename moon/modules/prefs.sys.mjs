@@ -30,6 +30,9 @@ export const DEFAULTS = {
   "browser.vpn_promo.enabled": false,
   "extensions.htmlaboutaddons.recommendations.enabled": false,
   "datareporting.policy.firstRunURL": "",
+  // Mozilla's welcome card would say, under our name, that diagnostics are sent to us; nothing is sent (the policy switches it off)
+  "termsofuse.bypassNotification": true,
+  "datareporting.policy.dataSubmissionPolicyBypassNotification": true,
 
   /* the machine-learning parts stay off, and out of memory, until you turn them on */
   "browser.ml.enable": false,
@@ -115,6 +118,7 @@ export const DEFAULTS = {
   "moon.bar.width": 760,
   "moon.gap": 8,
   "moon.start.sites": true,
+  "moon.start.bring": true,
   "moon.start.moon": true,
   "moon.start.icons": true,
   "moon.start.layout": "shelf",

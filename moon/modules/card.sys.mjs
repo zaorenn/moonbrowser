@@ -1,6 +1,7 @@
 /** The card of a space: its name, its stone, what it keeps to itself and how it goes out. Opens over its moon. And the bare view. */
 import { onWindow } from "resource://moon/window.sys.mjs";
 import { change, go, move, remove, spaceOf, spaces, step } from "resource://moon/spaces.sys.mjs";
+import { settle, sitesOf } from "resource://moon/homes.sys.mjs";
 import { el, line } from "resource://moon/dom.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
 
@@ -36,10 +37,15 @@ function card(w, at, id) {
     c.hidePopover();
     remove(id);
   } }, t("remove"));
+  // the sites that are at home here (given in a tab's menu); a press lets one go
+  const here = sitesOf(id), sites = !here.length ? [] : [el(doc, "p", {}, t("sites")), el(doc, "div.moon-sites", {}, here.map(h => el(doc, "button", { title: t("siteGone", h), "aria-label": t("siteGone", h), onclick: e => {
+    settle(h, "");
+    e.currentTarget.remove();
+  } }, el(doc, "span", {}, h), line(doc, "M6 6l8 8|M14 6l-8 8", 12))))];
   const c = el(doc, "div.moon-glass", { id: "moon-card", popover: "auto", role: "dialog", "aria-label": s.name, onkeydown: e => {
     if (e.key === "Enter") c.hidePopover();
     e.stopPropagation();
-  } }, name, stones, flip("own", t("own"), t("ownTip")), flip("night", t("night"), t("nightTip")), el(doc, "p", {}, t("way")), ways, spaces().list.length > 1 && gone);
+  } }, name, stones, flip("own", t("own"), t("ownTip")), flip("night", t("night"), t("nightTip")), el(doc, "p", {}, t("way")), ways, ...sites, spaces().list.length > 1 && gone);
   doc.body.append(c);
   c.showPopover();
   const r = at.getBoundingClientRect(), b = c.getBoundingClientRect();

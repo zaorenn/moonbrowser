@@ -1,6 +1,10 @@
 /** The words of the settings page. */
 const W = {
   title: ["Settings", "Ayarlar"],
+  bring: ["Moving in", "Taşınma"], bringP: ["Bring what you have in another browser. It stays there too.", "Başka tarayıcındakileri getir. Onlar orada da kalır."],
+  bringS: ["Bookmarks and history", "Yer imleri ve geçmiş"], bringDo: ["Bring", "Getir"], bringing: ["Bringing…", "Getiriliyor…"], bringBad: ["It did not work; try again", "Olmadı; yeniden dene"],
+  brought: ["{0} bookmarks, {1} pages", "{0} yer imi, {1} sayfa"], choose: ["Choose…", "Seç…"],
+  bringOthers: ["Chrome, Edge, Brave, Opera, Vivaldi or a file", "Chrome, Edge, Brave, Opera, Vivaldi ya da bir dosya"], bringOthersS: ["Bookmarks, history and passwords", "Yer imleri, geçmiş ve parolalar"],
   look: ["Look", "Görünüm"], lookP: ["What the browser is cut from. Every change shows at once, in all its windows.", "Tarayıcının neyden kesildiği. Her değişiklik anında, bütün pencerelerde görünür."],
   follow: ["Same look as FoolMoon", "FoolMoon ile aynı görünüm"], followS: ["Follows the material picked in the launcher", "Launcher’da seçilen malzemeyi izler"], followNo: ["FoolMoon’s launcher is not on this PC", "Bu bilgisayarda FoolMoon launcher yok"],
   moonstone: ["Moonstone", "Ay taşı"], glass: ["Glass", "Cam"], frost: ["Frosted", "Buzlu cam"], obsidian: ["Obsidian", "Obsidyen"], ceramic: ["Ceramic", "Seramik"], titanium: ["Titanium", "Titanyum"], paper: ["Paper", "Kâğıt"], crystal: ["Crystal", "Kristal"],

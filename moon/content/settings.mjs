@@ -208,6 +208,28 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   addEventListener("unload", () => clearInterval(id), { once: true });
 }
 
+/* ── moving in ── */
+{
+  const M = mod("bring"), box = E("div");
+  part("bring", "M3.5 10h9|M9 6.500 12.500 10 9 13.500|M12.500 3.500h4v13h-4",
+    box, row(s("bringOthers"), s("bringOthersS"), E("button.do", { onclick: () => M.others(top) }, s("choose"))));
+  M.family().then(l => box.replaceChildren(...l.map(p => {
+    const b = E("button.do", { onclick: async () => {
+      b.disabled = true;
+      b.textContent = s("bringing");
+      try {
+        const n = await M.bring(p.path);
+        b.textContent = s("brought", n.marks.toLocaleString(), n.pages.toLocaleString());
+      } catch (e) {
+        console.error("moon: bring", e);
+        b.textContent = s("bringBad");
+        b.disabled = false;
+      }
+    } }, s("bringDo"));
+    return row(p.name, s("bringS"), b);
+  })));
+}
+
 /* ── about ── */
 {
   const open = u => top.openTrustedLinkIn(u, "tab"), src = E("a.out", { href: "https://archive.mozilla.org/pub/firefox/releases/" + Services.appinfo.version + "esr/source/" }, "archive.mozilla.org");

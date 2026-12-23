@@ -138,3 +138,16 @@ if (P.getBoolPref("moon.start.sites", true)) {
     return a;
   }));
 }
+
+/* a new browser is empty: the way in for what one has elsewhere, until it is answered or there is a history here */
+if (P.getBoolPref("moon.start.bring", true) && !top.PrivateBrowsingUtils?.isWindowPrivate(top)) {
+  const n = await PlacesUtils.withConnectionWrapper("moon: bring", async db => (await db.execute("SELECT COUNT(*) FROM (SELECT 1 FROM moz_historyvisits LIMIT 200)"))[0].getResultByIndex(0));
+  const answered = () => P.setBoolPref("moon.start.bring", false);
+  if (n >= 200) answered();
+  else {
+    const p = $("#bring");
+    p.append(t("bringAsk"), el(document, "button", { onclick: () => { answered(); p.hidden = true; ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(top, "bring"); } }, t("bringYes")),
+      el(document, "button.no", { onclick: () => { answered(); p.hidden = true; } }, t("bringNo")));
+    p.hidden = false;
+  }
+}

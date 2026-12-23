@@ -14,6 +14,9 @@
   the address, the cards and the panes of the start page are liquid glass; the engine cannot bend what is behind them, so only their rim is lit.
 - **Spaces.** Work, school, home: each with its tabs, its colour and, if wanted, its own cookies, or forgetting everything when its
   last tab closes. Alt+1…9, Alt+↑/↓, or the moons under the tabs, which wax and wane with their distance from the one you are in.
+  A site can be given a space (its tab's menu): it then always opens there, with that space's cookies.
+- **Moving in.** Bookmarks and history come from Zen, Firefox and their kin; bookmarks, history and passwords from Chrome, Edge, Brave,
+  Opera and Vivaldi. The start page offers it once, Settings → Moving in always.
 - **The shield**, built in, no add-on: ads, trackers, malware and scam sites, cookie walls and pop-ups. Requests are judged inside the
   engine (Firefox ESR carries Brave's adblock matcher; MoonBrowser feeds it the public lists), elements are hidden and pages patched
   before their own scripts run, and an ad window is refused before it exists.
@@ -69,8 +72,11 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
 - **Firefox motoru, dokunulmadan.** İlk açılışta Firefox ESR Mozilla'dan alınır, Mozilla'nın SHA-512 listesine ve imzasına göre doğrulanır.
   Yeni ESR günde bir kez arka planda gelir, bir sonraki açılışta kullanılır.
 - **Kendi penceresi:** yanda bir rayda sekmeler, içinden cam yükselen bir oluk olarak adres, taşa oyulmuş sayfa. Görünüm FoolMoon'da
-  seçilenle aynıdır ya da kendine aittir (yedi malzeme; derinlik, yumuşaklık, parlaklık, doku, saydamlık, ışığın yönü).
+  seçilenle aynıdır ya da kendine aittir (sekiz malzeme; derinlik, yumuşaklık, parlaklık, doku, saydamlık, ışığın yönü).
 - **Alanlar:** iş, okul, ev; her birinin sekmeleri, rengi, istenirse kendi çerezleri ya da son sekmesiyle her şeyi unutması.
+  Bir siteye alan verebilirsin (sekmesinin menüsünden): hep orada, o alanın çerezleriyle açılır.
+- **Taşınma:** Zen, Firefox ve benzerlerinden yer imleri ile geçmiş; Chrome, Edge, Brave, Opera ve Vivaldi'den parolalar da gelir.
+  Yeni sekme bir kez sorar, Ayarlar → Taşınma'da hep durur.
 - **Kalkan**, yerleşik, eklentisiz: reklam, izleyici, zararlı ve sahte siteler, çerez duvarları, açılır pencereler. İstekler motorun
   içinde değerlendirilir, öğeler sayfanın kendi betiklerinden önce gizlenir ve yamanır; reklam penceresi hiç açılmaz.
 - **Sahte site bekçisi:** parola isteyen bir sayfa, tanıdığın bir siteye yalnızca benziyorsa uyarır; bu bilgisayarda hesaplanır.

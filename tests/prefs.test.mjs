@@ -25,3 +25,12 @@ test('they are in force, and what the user changes wins', async () => {
     assert.deepEqual(await f.run(() => ['network.trr.mode', 'dom.popup_maximum'].map(k => Services.prefs.getIntPref(k)).concat(Services.prefs.getBoolPref('browser.newtab.preload'), Services.prefs.getStringPref('browser.contentblocking.category'))), [2, 4, true, 'strict']);
   } finally { await f.close(); }
 });
+test('the first start greets with no card of Mozilla\'s, and nothing is sent', async () => {
+  const f = await open();
+  try {
+    assert.deepEqual(await f.run(async () => {
+      await new Promise(r => setTimeout(r, 4000));
+      return { card: !!window.gDialogBox?.isOpen, bars: document.querySelectorAll('notification-message').length, upload: Services.prefs.getBoolPref('datareporting.healthreport.uploadEnabled', false) };
+    }), { card: false, bars: 0, upload: false });
+  } finally { await f.close(); }
+});
