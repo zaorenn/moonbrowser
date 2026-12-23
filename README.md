@@ -10,7 +10,8 @@
   and code signature, and keeps it beside itself. A newer ESR is fetched once a day in the background and used from the next start.
   Security fixes come from Mozilla, on Mozilla's schedule.
 - **Its own window.** Tabs in a rail at the side, the address as a groove a pane of glass rises from, the page cut into the stone. The
-  look is the one chosen in FoolMoon (seven materials, depth, softness, gloss, texture, clearness, the light's direction), or its own.
+  look is the one chosen in FoolMoon (eight materials, depth, softness, gloss, texture, clearness, the light's direction), or its own. With glass or crystal
+  the address, the cards and the panes of the start page are liquid glass; the engine cannot bend what is behind them, so only their rim is lit.
 - **Spaces.** Work, school, home: each with its tabs, its colour and, if wanted, its own cookies, or forgetting everything when its
   last tab closes. Alt+1…9, Alt+↑/↓, or the moons under the tabs, which wax and wane with their distance from the one you are in.
 - **The shield**, built in, no add-on: ads, trackers, malware and scam sites, cookie walls and pop-ups. Requests are judged inside the

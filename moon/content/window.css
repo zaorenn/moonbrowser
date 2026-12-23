@@ -376,3 +376,16 @@ sidebar-main:not([expanded]) #moon-panels { flex-direction: column; align-items:
 #moon-vpn[state="failed"] { color: #e0242c; box-shadow: var(--moon-raise-1), 0 0 0 1.5px #e0242c; }
 @keyframes moon-vpn-wait { to { box-shadow: var(--moon-raise-1), 0 0 0 1.5px #e0242ccc; } }
 @media (prefers-reduced-motion: reduce) { #moon-vpn[state="starting"] { animation: none; } }
+
+/* ── liquid glass (Glass and Crystal), over the page and the window: tinted, softened and lit at the rim as everywhere in FoolMoon.
+   The engine does not bend what is behind a pane, so the edge is only lit here. Menus are windows of their own and stay solid. ── */
+:root:is([moon-material="glass"], [moon-material="crystal"]) :is(#urlbar[breakout-extend] > .urlbar-background, .moon-glass, #moon-glance-bar, #moon-panel),
+:root:is([moon-material="glass"], [moon-material="crystal"])[moon-palette] #urlbar[breakout] > .urlbar-background {
+  background: linear-gradient(var(--moon-lit, 135deg), color-mix(in srgb, var(--moon-lq-hi) 9%, transparent), transparent 40%), var(--moon-lq) !important;
+  backdrop-filter: var(--moon-lq-plain) !important;
+  box-shadow: var(--moon-lq-shade), inset 1px 1px 0 -.2px var(--moon-lq-hi), inset -1px -1px 0 -.2px var(--moon-lq-lo), inset 0 0 0 .7px var(--moon-lq-lo), inset 0 0 12px -5px color-mix(in srgb, var(--moon-lq-hi) 60%, transparent) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:is([moon-material="glass"], [moon-material="crystal"]) :is(#urlbar[breakout-extend] > .urlbar-background, .moon-glass, #moon-glance-bar, #moon-panel),
+  :root:is([moon-material="glass"], [moon-material="crystal"])[moon-palette] #urlbar[breakout] > .urlbar-background { background: var(--moon-stone) !important; backdrop-filter: none !important; }
+}

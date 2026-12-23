@@ -243,3 +243,12 @@ html[moon-light] #walls [data-kind="silk"] i { background-image: radial-gradient
 html[moon-light] #walls [data-kind="dusk"] i { background-image: linear-gradient(#e9e6f3, #f6dcd8 55%, #fbd2b8 82%, #fde7c9); }
 #walls { grid-template-columns: repeat(4, 1fr); }
 #layouts { grid-template-columns: repeat(4, 1fr); }
+
+/* liquid glass (Glass and Crystal): the panes over the wallpaper show it, tinted and softened, and catch the light at the rim */
+html:is([moon-material="glass"], [moon-material="crystal"])[walled] :is(#groove, #often a, #engines, #tuning, .widget),
+html:is([moon-material="glass"], [moon-material="crystal"])[layout="card"][walled] main,
+html:is([moon-material="glass"], [moon-material="crystal"])[layout="shelf"][walled] #often {
+  background: linear-gradient(var(--moon-lit, 135deg), color-mix(in srgb, var(--moon-lq-hi) 9%, transparent), transparent 40%), var(--moon-lq); backdrop-filter: var(--moon-lq-plain);
+  box-shadow: var(--moon-lq-shade), inset 1px 1px 0 -.2px var(--moon-lq-hi), inset -1px -1px 0 -.2px var(--moon-lq-lo), inset 0 0 0 .7px var(--moon-lq-lo), inset 0 0 12px -5px color-mix(in srgb, var(--moon-lq-hi) 60%, transparent);
+}
+@media (prefers-reduced-transparency: reduce) { html:is([moon-material="glass"], [moon-material="crystal"])[walled] :is(#groove, #often a, #engines, #tuning, main) { background: var(--moon-stone); backdrop-filter: none; } }
