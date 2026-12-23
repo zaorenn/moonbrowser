@@ -24,10 +24,23 @@ export function wall() {
     el.src = PathUtils.toFileURI(file);
     if (kind === "video") {
       Object.assign(el, { muted: true, loop: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
-      // a film sleeps while the page is not seen
-      const nap = () => (document.visibilityState === "visible" ? el.play().catch(() => {}) : el.pause());
+      // a film sleeps while the page is not seen, and when no one has touched it for two minutes
+      let left = 0;
+      const nap = () => {
+        clearTimeout(left);
+        if (document.visibilityState !== "visible") return el.pause();
+        left = setTimeout(() => el.pause(), 120000);
+        if (el.paused) el.play().catch(() => {});
+      };
+      const at = ["pointermove", "keydown", "wheel"];
       document.addEventListener("visibilitychange", nap);
-      stop = () => document.removeEventListener("visibilitychange", nap);
+      for (const e of at) addEventListener(e, nap, { passive: true });
+      nap();
+      stop = () => {
+        clearTimeout(left);
+        document.removeEventListener("visibilitychange", nap);
+        for (const e of at) removeEventListener(e, nap);
+      };
     } else stop = () => {};
     w.append(el);
   } else stop = () => {};
@@ -106,7 +119,7 @@ function shelf() {
     }));
   }
   const tick = () => {
-    const now = new Date(), s = now.getSeconds() + now.getMilliseconds() / 1000, m = now.getMinutes() + s / 60, h = (now.getHours() % 12) + m / 60;
+    const now = new Date(), s = now.getSeconds(), m = now.getMinutes() + s / 60, h = (now.getHours() % 12) + m / 60;
     for (const [c, deg] of [["h", h * 30], ["m", m * 6], ["s", s * 6]]) box.querySelector(`.dial .${c}`).setAttribute("transform", `rotate(${deg.toFixed(2)} 50 50)`);
     // the month, Monday first; today lit
     const cal = box.querySelector(".cal"), key = now.toDateString();
@@ -129,8 +142,8 @@ function shelf() {
       box.querySelector(".orb .lit").setAttribute("d", shape(p, 50, 40));
       box.querySelector(".w-moon b").textContent = t("phases").split("|")[named(p)];
     }
-    // the second hand sweeps at four steps a second while the page is seen, and rests with it
-    ticking = setTimeout(tick, document.visibilityState === "visible" ? 250 : 60000);
+    // the second hand steps once a second, as a clock's does, while the page is seen, and rests with it
+    ticking = setTimeout(tick, document.visibilityState === "visible" ? 1000 - (Date.now() % 1000) + 5 : 60000);
   };
   tick();
 }

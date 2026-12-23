@@ -1,6 +1,7 @@
 /**
  * Live walls of our own, drawn on a small canvas and stretched: a quarter of the screen across, five frames a second (the motion is slow),
- * and none at all while the page is not seen, motion is turned down, or no one has touched it for two minutes. Nothing here is anyone else's picture.
+ * and none at all while the page is not seen, motion is turned down, or no one has touched it for a while: each picture has the window behind
+ * every pane of glass drawn anew. Nothing here is anyone else's picture.
  */
 const LOOKS = {
   // silk: great soft lights of colour drifting slowly over one another, as on a phone's lock screen
@@ -138,6 +139,9 @@ const LOOKS = {
 };
 export const KINDS = Object.keys(LOOKS);
 
+let until = 0;
+/** How long the wall still moves if no one touches the page, in ms. */
+const resting = () => until - performance.now();
 /** Draws the wall `kind` into `canvas` until `stop()` is called; still when motion is turned down. */
 export function live(canvas, kind, light = false) {
   const look = LOOKS[kind];
@@ -146,8 +150,8 @@ export function live(canvas, kind, light = false) {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const stars = Array.from({ length: 140 }, () => ({ x: rnd(), y: rnd() * 0.8, z: rnd() < 0.85 ? 1 : 2, b: 0.4 + rnd() * 0.6, t: 20 + rnd() * 60, p: rnd() * 6, v: 0.01 + rnd() * 0.03 }));
-  const STEP = 200, REST = 120000;
-  let raf = 0, last = 0, s = 0, touched = performance.now();
+  const STEP = 200, REST = 15000;
+  let raf = 0, last = 0, s = 0;
   const fit = () => {
     canvas.width = Math.ceil(innerWidth / 4);
     canvas.height = Math.ceil(innerHeight / 4);
@@ -159,11 +163,11 @@ export function live(canvas, kind, light = false) {
     s += (now - last) / 1000 * 4;
     last = now;
     look(c, canvas.width, canvas.height, s, stars, light);
-    if (awake() && now - touched < REST) raf = setTimeout(frame, STEP);
+    if (awake() && resting() > 0) raf = setTimeout(frame, STEP);
   };
   const awake = () => !still.matches && document.visibilityState === "visible";
   const wake = () => {
-    touched = performance.now();
+    until = performance.now() + REST;
     if (!raf && awake()) {
       last = performance.now() - STEP;
       raf = setTimeout(frame, 0);
@@ -171,7 +175,11 @@ export function live(canvas, kind, light = false) {
   };
   fit();
   look(c, canvas.width, canvas.height, 0, stars, light);
-  wake();
+  // (the first picture stands still until the page has come up: the start has better things to draw)
+  raf = setTimeout(() => {
+    raf = 0;
+    wake();
+  }, 1200);
   addEventListener("resize", fit);
   document.addEventListener("visibilitychange", wake);
   for (const e of ["pointermove", "keydown", "wheel"]) addEventListener(e, wake, { passive: true });
@@ -184,4 +192,4 @@ export function live(canvas, kind, light = false) {
   };
 }
 /** Whether the wall is moving now (for the tests). */
-export const moving = () => document.visibilityState === "visible" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const moving = () => resting() > 0 && document.visibilityState === "visible" && !matchMedia("(prefers-reduced-motion: reduce)").matches;

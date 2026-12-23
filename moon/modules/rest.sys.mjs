@@ -5,6 +5,7 @@
  */
 import { onWindow, windows } from "resource://moon/window.sys.mjs";
 import { answers, on } from "resource://moon/bridge.sys.mjs";
+import { mark } from "resource://moon/places.sys.mjs";
 
 const MIN = 60000, pref = Services.prefs;
 let timer = null;
@@ -60,16 +61,28 @@ async function look() {
   }
 }
 
+const asleep = w => (w.closed ? [] : w.gBrowser.tabs.filter(t => t.pinned && !t.selected && t.hasAttribute("pending")));
+/** Whether the site of a tab was allowed to send notifications. */
+function calls(t) {
+  try {
+    const at = Services.scriptSecurityManager.createContentPrincipal(t.linkedBrowser.currentURI, { userContextId: +(t.getAttribute("usercontextid") ?? 0) });
+    return Services.perms.testExactPermissionFromPrincipal(at, "desktop-notification") === Services.perms.ALLOW_ACTION;
+  } catch {
+    return false;
+  }
+}
+/** The engine gives each pinned tab a process of its own at the start, also those that sleep: it is given back, and the tab keeps a mark. */
+function settle(w) {
+  const by = Services.scriptSecurityManager.getSystemPrincipal();
+  for (const t of asleep(w)) {
+    const m = mark(t.linkedBrowser.currentURI.spec);
+    if (t.linkedPanel && !calls(t)) w.gBrowser.discardBrowser(t);
+    if (m && !t.getAttribute("image")) w.gBrowser.setIcon(t, m, by);
+  }
+}
 /** After a start pinned tabs sleep like the others. One whose site was allowed to send notifications is wanted for them: it wakes. */
 function wake(w) {
-  if (w.closed) return;
-  for (const t of w.gBrowser.tabs) {
-    if (!t.pinned || !t.hasAttribute("pending")) continue;
-    try {
-      const at = Services.scriptSecurityManager.createContentPrincipal(t.linkedBrowser.currentURI, { userContextId: +(t.getAttribute("usercontextid") ?? 0) });
-      if (Services.perms.testExactPermissionFromPrincipal(at, "desktop-notification") === Services.perms.ALLOW_ACTION) w.gBrowser.reloadTab(t);
-    } catch {}
-  }
+  for (const t of asleep(w)) if (calls(t)) w.gBrowser.reloadTab(t);
 }
 
 export function start() {
@@ -81,7 +94,13 @@ export function start() {
   };
   answers.memory = memory;
   onWindow(w => {
-    w.addEventListener("SSWindowRestored", () => w.setTimeout(() => w.requestIdleCallback(() => wake(w), { timeout: 5000 }), 1500), { once: true });
+    // (the first window may have its tabs back before this is heard, a later one only after)
+    const back = () => {
+      w.setTimeout(() => settle(w), 300);
+      w.setTimeout(() => w.requestIdleCallback(() => (settle(w), wake(w)), { timeout: 5000 }), 1500);
+    };
+    w.SessionStore.promiseAllWindowsRestored.then(back);
+    w.addEventListener("SSWindowRestored", back, { once: true });
     timer ??= Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
     timer.initWithCallback(() => look().catch(console.error), MIN, Ci.nsITimer.TYPE_REPEATING_SLACK_LOW_PRIORITY);
     // a window put away for a while gives back what it only kept to be quick
