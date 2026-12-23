@@ -11,6 +11,8 @@ test('every setting MoonBrowser gives is one the engine knows, of the same kind,
   const f = await Fox.open({ engine: process.env.MOONBROWSER_ENGINE, arg0: [], env: { MOONBROWSER_OFF: '1' } });
   try {
     await f.chrome();
+    // (the engine's own start page writes its settings a moment after the window is there: on a slow PC that takes seconds)
+    await f.run(async () => { for (let i = 0; i < 300 && !Services.prefs.getDefaultBranch('').getPrefType('browser.newtabpage.activity-stream.feeds.section.topstories'); i++) await new Promise(r => setTimeout(r, 50)); });
     const all = { ...DEFAULTS, ...ONCE };
     const got = await f.run(l => Object.fromEntries(l.map(k => { const b = Services.prefs.getDefaultBranch(''), t = b.getPrefType(k); try { return [k, t === 0 ? null : t === 128 ? b.getBoolPref(k) : t === 64 ? b.getIntPref(k) : b.getStringPref(k)]; } catch { return [k, null]; } })), Object.keys(all));
     const unknown = Object.keys(all).filter(k => got[k] === null && !k.startsWith('moon.') && !QUIET.includes(k));
