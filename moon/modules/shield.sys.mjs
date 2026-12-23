@@ -6,6 +6,7 @@
  * The lists come to this PC from their makers, straight, once a day; MoonBrowser brings none along. Sites the user trusts are the
  * engine's own exceptions (the shield in the address bar), here as there.
  */
+import { setTimeout, clearTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { onWindow, windows } from "resource://moon/window.sys.mjs";
 import { answers } from "resource://moon/bridge.sys.mjs";
@@ -156,6 +157,19 @@ export function load() {
   }));
 }
 
+/** A list as it is now. (AbortSignal.timeout wants a window, and there is none here: the clock is the engine's own.) */
+async function fetched(url) {
+  const c = new AbortController(), clock = setTimeout(() => c.abort(), 60000);
+  try {
+    const r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache", signal: c.signal });
+    const text = r.ok ? await r.text() : "";
+    // (an error page is not a list)
+    if (text.length < 1000 || /^\s*</.test(text)) throw new Error(`${url}: ${r.status}`);
+    return text;
+  } finally {
+    clearTimeout(clock);
+  }
+}
 /** Fetches lists older than a day; one that does not come keeps its old copy. */
 export async function update(force = false) {
   if (status.busy || !P.getBoolPref("moon.shield.on", true)) return;
@@ -171,11 +185,7 @@ export async function update(force = false) {
         continue;
       }
       try {
-        const r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache", signal: AbortSignal.timeout(60000) });
-        const text = r.ok ? await r.text() : "";
-        // (an error page is not a list)
-        if (text.length < 1000 || /^\s*</.test(text)) throw new Error(`${key}: ${r.status}`);
-        await IOUtils.writeUTF8(to, text, { tmpPath: to + ".new" });
+        await IOUtils.writeUTF8(to, await fetched(url), { tmpPath: to + ".new" });
         news++;
         status.error = "";
       } catch (e) {

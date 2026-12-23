@@ -67,3 +67,20 @@ test('what was stopped is counted on the page', async () => {
   await f.chrome();
   assert.ok((await f.run(() => ChromeUtils.importESModule('resource://moon/shield.sys.mjs').counted(gBrowser.tabs[0].linkedBrowser))) >= 2);
 });
+
+test('the lists are fetched from their makers, and what comes is put to work', async () => {
+  const net = await web({ 'lists.test': '! a list\n' + Array.from({ length: 200 }, (_, i) => `||ads${i}.test^`).join('\n') + '\n' });
+  const f = await open({ prefs: { ...net.prefs, 'moon.shield.on': false } });
+  try {
+    const s = await f.run(async () => {
+      const m = ChromeUtils.importESModule('resource://moon/shield.sys.mjs');
+      for (const l of m.LISTS) l[1] = `http://lists.test/${l[0]}.txt`;
+      Services.prefs.setBoolPref('moon.shield.on', true);
+      await m.update(true);
+      return { ...m.status, busy: null, at: null };
+    });
+    assert.equal(s.error, '');
+    assert.ok(s.rules >= 200, `${s.rules} rules`);
+    assert.equal(new Set(net.asked.filter(a => a.startsWith('lists.test/') && a.endsWith('.txt'))).size, 9);
+  } finally { await f.close(); net.close(); }
+});
