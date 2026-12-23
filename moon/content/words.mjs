@@ -29,6 +29,7 @@ const W = {
   fetch: ["Fetch lists now", "Listeleri şimdi al"], fetchS: ["Happens by itself once a day", "Günde bir kez kendiliğinden yapılır"], mine: ["Your own rules", "Kendi kuralların"], mineS: ["One a line, in the language of ad block lists", "Her satıra bir tane, reklam engelleme listelerinin dilinde"],
   safe: ["Safety", "Güvenlik"], safeP: ["Set strictly from the start; here you can loosen it or tighten it.", "Baştan sıkı ayarlıdır; buradan gevşetebilir ya da sıkabilirsin."],
   getOn: ["Downloads go to MoonGet", "İndirmeler MoonGet'e gitsin"], getOnS: ["Faster, resumable, with the notch's progress ring. Private windows keep their own", "Daha hızlı, kaldığı yerden sürer, notch'ta halkası görünür. Gizli pencereler kendi indirir"],
+  sentOn: ["Tell me when I change a file I uploaded", "Yüklediğim dosyayı değiştirince haber ver"], sentOnS: ["FoolMoon says in the notch that the site still has the old one. Kept on this PC for 30 days, never for a private window", "FoolMoon, sitede eski hali kaldığını çentikte söyler. 30 gün bu bilgisayarda tutulur, gizli pencerede hiç tutulmaz"],
   guard: ["Look-alike guard", "Sahte site bekçisi"], guardS: ["Warns when a page that asks for a password only looks like a site you know. Worked out on this PC", "Parola isteyen sayfa tanıdığın bir siteye yalnızca benziyorsa uyarır. Bu bilgisayarda hesaplanır"],
   https: ["Encrypted connections only", "Yalnızca şifreli bağlantı"], httpsS: ["Asks before it opens a site that has none", "Şifresiz bir siteyi açmadan önce sorar"],
  

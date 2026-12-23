@@ -124,7 +124,7 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   part("lay", "M3 4.5h14v11H3z|M7.5 4.5v11", row(s("side"), "", side), row(s("rail"), "", rail), slide("moon.bar.width", s("barw"), "", 420, 1400, 20, v => v + " px"), slide("moon.gap", s("gap"), "", 0, 24, 1, v => v + " px"),
     row(s("slayout"), "", slayout), tick("moon.start.moon", s("smoon")), tick("moon.start.sites", s("ssites")), tick("moon.start.icons", s("sicons"), s("siconsS")),
     tick("moon.palette", s("palette"), s("paletteS")), tick("moon.glance.external", s("glanceExt"), s("glanceExtS")),
-    row(s("bare"), s("bareS"), E("button.do", { onclick: () => mod("card").bare(top) }, s("open"))), tick("moon.get.handoff", s("getOn"), s("getOnS")));
+    row(s("bare"), s("bareS"), E("button.do", { onclick: () => mod("card").bare(top) }, s("open"))), tick("moon.get.handoff", s("getOn"), s("getOnS")), tick("moon.sent.on", s("sentOn"), s("sentOnS")));
 }
 
 /* ── shield ── */

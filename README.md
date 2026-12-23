@@ -25,6 +25,8 @@
   each space has circuits of its own, its names are looked up at the far end, and when the way is cut it loads nothing.
 - **The look-alike guard.** A page that asks for a password under a name that only looks like one you know (`раураl.com`, `githuh.com`,
   `turkiye.gov.tr.odeme.xyz`) is called out, worked out on this PC from your own history and saved sign-ins.
+- **"That was the old one."** With FoolMoon beside it: change a file after uploading it to a site, and the notch tells you the site still has
+  the old one. Only files really sent are noted, on this PC, never those of a private window; one switch turns it off.
 - **Strict from the start:** HTTPS only, DNS over HTTPS (Quad9), strict tracking protection, fingerprinting blurred, cookie banners
   hidden, WebRTC kept from giving the address away, no telemetry, nothing sponsored, the machine-learning parts off.
 - **Little memory.** Tabs you do not look at rest after 20 minutes (or when a budget is passed) and wake where you left them; a minimised
@@ -82,6 +84,8 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
 - **Kalkan**, yerleşik, eklentisiz: reklam, izleyici, zararlı ve sahte siteler, çerez duvarları, açılır pencereler. İstekler motorun
   içinde değerlendirilir, öğeler sayfanın kendi betiklerinden önce gizlenir ve yamanır; reklam penceresi hiç açılmaz.
 - **Sahte site bekçisi:** parola isteyen bir sayfa, tanıdığın bir siteye yalnızca benziyorsa uyarır; bu bilgisayarda hesaplanır.
+- **"Eski hali gitti."** Yanında FoolMoon varsa: bir siteye yüklediğin dosyayı sonradan değiştirirsen çentik, sitede eski halinin kaldığını
+  söyler. Yalnızca gerçekten gönderilen dosyalar, bu bilgisayarda tutulur; gizli pencerede hiç. Tek düğmeyle kapanır.
 - **Baştan sıkı:** yalnızca HTTPS, şifreli DNS (Quad9), sıkı izleme koruması, parmak izi bulanıklaştırma, çerez kutularını gizleme,
   telemetri yok, sponsorlu içerik yok.
 - **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır. Bütün listeler çalışırken düz Firefox'tan yaklaşık

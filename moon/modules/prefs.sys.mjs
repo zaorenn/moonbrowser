@@ -128,6 +128,7 @@ export const DEFAULTS = {
   "moon.spaces": "",
   "moon.guard.on": true,
   "moon.get.handoff": true,
+  "moon.sent.on": true,
   "moon.shield.on": true,
   "moon.shield.ads": true,
   "moon.shield.trackers": true,
