@@ -1,4 +1,4 @@
-//! MoonBrowser: FoolMoon's browser. This program is what is started; it keeps the engine (Firefox ESR, fetched from Mozilla and checked)
+//! MoonBrowser: FoolMoon's browser. This program is what is started; it keeps the engine (Firefox, fetched from Mozilla and checked)
 //! beside itself with MoonBrowser's interface laid over it, gives Windows a browser to choose, and hands every start on to the engine.
 //!
 //! ```text
@@ -172,9 +172,10 @@ fn open(p: &Place, e: &engine::Engine, args: &[OsString]) -> std::io::Result<()>
     c.spawn().map(drop)
 }
 
-/// Once a day, after the browser is up and at the lowest priority: a newer ESR is fetched and laid, and used from the next start.
+/// Once a day, after the browser is up and at the lowest priority: a newer Firefox is fetched and laid, and used from the next start.
 fn later(p: &Place, now: &engine::Engine, force: bool) {
-    if !force && !engine::due(&p.engines) {
+    // (the ESR of older MoonBrowsers makes room at once)
+    if !force && !engine::due(&p.engines) && !now.version.ends_with("esr") {
         return;
     }
     #[cfg(windows)]

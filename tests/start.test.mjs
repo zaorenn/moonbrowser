@@ -24,7 +24,7 @@ test('the next start loads no pinned site by itself, but one that may send notif
       gBrowser.selectedTab = gBrowser.addTab('http://far.test/', { triggeringPrincipal: by });
       gBrowser.removeTab(first);
       Services.perms.addFromPrincipal(Services.scriptSecurityManager.createContentPrincipalFromOrigin('http://mail.test'), 'desktop-notification', Services.perms.ALLOW_ACTION);
-      const { TabStateFlusher } = ChromeUtils.importESModule('resource:///modules/sessionstore/TabStateFlusher.sys.mjs');
+      const TabStateFlusher = ChromeUtils.importESModule('resource://moon/parts.sys.mjs').part('TabStateFlusher');
       while (gBrowser.tabs.some(t => t.hasAttribute('busy'))) await new Promise(r => setTimeout(r, 50));
       await TabStateFlusher.flushWindow(window);
     });

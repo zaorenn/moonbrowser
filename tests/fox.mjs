@@ -18,7 +18,7 @@ export class Fox {
     writeFileSync(join(f.profile, 'user.js'), Object.entries(all).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n'));
     rmSync(join(f.profile, 'MarionetteActivePort'), { force: true });
     const t = performance.now();
-    f.child = spawn(join(engine, 'firefox.exe'), [...arg0, '-profile', f.profile, '-no-remote', '--marionette', '--remote-allow-system-access', ...(headless ? ['--headless'] : []), '-width', size[0], '-height', size[1], ...args].map(String), { env: { ...process.env, ...env, MOZ_CRASHREPORTER_DISABLE: '1', MOZ_HEADLESS_WIDTH: String(size[0]), MOZ_HEADLESS_HEIGHT: String(size[1]) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    f.child = spawn(join(engine, 'firefox.exe'), [...arg0, '-profile', f.profile, '-no-remote', '--marionette', '--remote-allow-system-access', ...(headless ? ['--headless'] : []), ...args].map(String), { env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1', ...env, MOZ_CRASHREPORTER_DISABLE: '1', MOZ_HEADLESS_WIDTH: String(size[0]), MOZ_HEADLESS_HEIGHT: String(size[1]) }, stdio: ['ignore', 'pipe', 'pipe'] });
     f.out = ''; f.child.stdout.on('data', d => f.out += d); f.child.stderr.on('data', d => f.out += d);
     const port = join(f.profile, 'MarionetteActivePort');
     for (let i = 0; i < 600; i++) { if (existsSync(port) && readFileSync(port, 'utf8').trim()) break; if (f.child.exitCode !== null) throw new Error('the browser ended: ' + f.out.slice(-2000)); await nap(50); }

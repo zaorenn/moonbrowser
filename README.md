@@ -6,8 +6,9 @@
 
 ## What it is
 
-- **Firefox's engine, untouched.** On first start MoonBrowser fetches Firefox ESR from Mozilla, checks it against Mozilla's SHA-512 sums
-  and code signature, and keeps it beside itself. A newer ESR is fetched once a day in the background and used from the next start.
+- **Firefox's engine, untouched.** On first start MoonBrowser fetches the newest Firefox from Mozilla, checks it against Mozilla's SHA-512 sums
+  and code signature, and keeps it beside itself. A newer one is looked for once a day in the background and used from the next start. A Firefox
+  with a new number waits until MoonBrowser has been tried with it, four weeks at most; mends to the present one come at once.
   Security fixes come from Mozilla, on Mozilla's schedule.
 - **Its own window.** Tabs in a rail at the side, the address as a groove a pane of glass rises from, the page cut into the stone. The
   look is the one chosen in FoolMoon (eight materials, depth, softness, gloss, texture, clearness, the light's direction), or its own. With glass or crystal
@@ -18,16 +19,16 @@
 - **Moving in.** Bookmarks and history come from Zen, Firefox and their kin; bookmarks, history and passwords from Chrome, Edge, Brave,
   Opera and Vivaldi. The start page offers it once, Settings → Moving in always.
 - **The shield**, built in, no add-on: ads, trackers, malware and scam sites, cookie walls and pop-ups. Requests are judged inside the
-  engine (Firefox ESR carries Brave's adblock matcher; MoonBrowser feeds it the public lists), elements are hidden and pages patched
+  engine (Firefox carries Brave's adblock matcher; MoonBrowser feeds it the public lists), elements are hidden and pages patched
   before their own scripts run, and an ad window is refused before it exists.
 - **The tunnel.** A space can go out through Tor, built in (Arti, the Tor Project's own Rust client), or through a proxy you bring;
   each space has circuits of its own, its names are looked up at the far end, and when the way is cut it loads nothing.
 - **The look-alike guard.** A page that asks for a password under a name that only looks like one you know (`раураl.com`, `githuh.com`,
   `turkiye.gov.tr.odeme.xyz`) is called out, worked out on this PC from your own history and saved sign-ins.
 - **Strict from the start:** HTTPS only, DNS over HTTPS (Quad9), strict tracking protection, fingerprinting blurred, cookie banners
-  refused, WebRTC kept from giving the address away, no telemetry, nothing sponsored, the machine-learning parts off.
+  hidden, WebRTC kept from giving the address away, no telemetry, nothing sponsored, the machine-learning parts off.
 - **Little memory.** Tabs you do not look at rest after 20 minutes (or when a budget is passed) and wake where you left them; a minimised
-  window gives back what it only kept to be quick. With every list at work MoonBrowser uses about 15 MB more than plain Firefox ESR,
+  window gives back what it only kept to be quick. With every list at work MoonBrowser uses about 15 MB more than plain Firefox,
   in one process fewer.
 
 ## With FoolMoon
@@ -69,8 +70,9 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
 
 **MoonBrowser**, FoolMoon'un tarayıcısı: Mozilla'nın derleyip güncellediği hâliyle Firefox motoru, ay taşından kesilmiş bir pencerede.
 
-- **Firefox motoru, dokunulmadan.** İlk açılışta Firefox ESR Mozilla'dan alınır, Mozilla'nın SHA-512 listesine ve imzasına göre doğrulanır.
-  Yeni ESR günde bir kez arka planda gelir, bir sonraki açılışta kullanılır.
+- **Firefox motoru, dokunulmadan.** İlk açılışta en yeni Firefox Mozilla'dan alınır, Mozilla'nın SHA-512 listesine ve imzasına göre doğrulanır.
+  Daha yenisine günde bir kez arka planda bakılır, bir sonraki açılışta kullanılır. Yeni numaralı bir Firefox, MoonBrowser onunla
+  denenene kadar bekler, en çok dört hafta; eldekinin düzeltmeleri hemen gelir.
 - **Kendi penceresi:** yanda bir rayda sekmeler, içinden cam yükselen bir oluk olarak adres, taşa oyulmuş sayfa. Görünüm FoolMoon'da
   seçilenle aynıdır ya da kendine aittir (sekiz malzeme; derinlik, yumuşaklık, parlaklık, doku, saydamlık, ışığın yönü).
 - **Alanlar:** iş, okul, ev; her birinin sekmeleri, rengi, istenirse kendi çerezleri ya da son sekmesiyle her şeyi unutması.
@@ -80,9 +82,9 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
 - **Kalkan**, yerleşik, eklentisiz: reklam, izleyici, zararlı ve sahte siteler, çerez duvarları, açılır pencereler. İstekler motorun
   içinde değerlendirilir, öğeler sayfanın kendi betiklerinden önce gizlenir ve yamanır; reklam penceresi hiç açılmaz.
 - **Sahte site bekçisi:** parola isteyen bir sayfa, tanıdığın bir siteye yalnızca benziyorsa uyarır; bu bilgisayarda hesaplanır.
-- **Baştan sıkı:** yalnızca HTTPS, şifreli DNS (Quad9), sıkı izleme koruması, parmak izi bulanıklaştırma, çerez kutularını reddetme,
+- **Baştan sıkı:** yalnızca HTTPS, şifreli DNS (Quad9), sıkı izleme koruması, parmak izi bulanıklaştırma, çerez kutularını gizleme,
   telemetri yok, sponsorlu içerik yok.
-- **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır. Bütün listeler çalışırken düz Firefox ESR'den yaklaşık
+- **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır. Bütün listeler çalışırken düz Firefox'tan yaklaşık
   15 MB fazla kullanır.
 - **Tünel:** seçilen alanlar Tor'dan (yerleşik, ücretsiz) ya da getirdiğin bir vekil sunucudan (SOCKS5/HTTPS; VPN sağlayıcılarının
   çoğu verir) çıkar. Böyle bir alandan hiçbir şey, sorduğu site adları bile, doğrudan çıkmaz; yol koparsa hiçbir şey yüklemez.

@@ -3,9 +3,10 @@
  * passwords, cards). Browsers of Firefox's family (Zen, Firefox, LibreWolf, Floorp, Waterfox) it does not know: their bookmarks and
  * history are read here, from a copy, so the other browser may stay open and is left as it was.
  */
-const lazy = {};
+import { parts } from "resource://moon/parts.sys.mjs";
+
+const lazy = parts(["MigrationUtils"]);
 ChromeUtils.defineESModuleGetters(lazy, {
-  MigrationUtils: "resource:///modules/MigrationUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });

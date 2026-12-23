@@ -79,6 +79,12 @@ export function open(w, text = "") {
   if (!u || w.document.documentElement.hasAttribute("customizing")) return;
   root.setAttribute("moon-palette", "");
   u.setAttribute("placeholder", t("paletteAsk"));
+  // (in newer engines the address bar stays in its toolbar, under the page: it is lifted over it for as long as the palette is open)
+  if (!u.hasAttribute("popover")) {
+    u.setAttribute("popover", "manual");
+    u.setAttribute("moon-lifted", "");
+    u.showPopover();
+  }
   u.focus();
   u.value = text;
   u.select();
@@ -92,6 +98,12 @@ export function close(w, revert = true) {
   if (!root.hasAttribute("moon-palette")) return;
   root.removeAttribute("moon-palette");
   u.removeAttribute("placeholder");
+  if (u.hasAttribute("moon-lifted")) {
+    u.view.close();
+    u.hidePopover();
+    u.removeAttribute("popover");
+    u.removeAttribute("moon-lifted");
+  }
   const s = w.document.getElementById("moon-clips");
   if (s) s.hidden = true;
   if (revert) {
@@ -113,8 +125,9 @@ function dress(w) {
   };
 
   /* what is picked from the palette opens in a new tab (the address bar would otherwise replace this page) */
-  const where = u._whereToOpen;
-  u._whereToOpen = function (e) {
+  // (asked of the address bar itself, or in newer engines of its controller)
+  const [asked, name] = u._whereToOpen ? [u, "_whereToOpen"] : [u.controller, "whereToOpen"], where = asked[name];
+  asked[name] = function (e) {
     const to = where.call(this, e);
     return isOpen(w) && to === "current" && !w.gBrowser.selectedTab.isEmpty ? "tab" : to;
   };

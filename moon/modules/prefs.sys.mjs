@@ -75,9 +75,6 @@ export const DEFAULTS = {
   "network.auth.subresource-http-auth-allow": 1,
   /* a document is read, not run */
   "pdfjs.enableScripting": false,
-  /* "we value your privacy": the engine presses "reject" by itself where it knows how */
-  "cookiebanners.service.mode": 1,
-  "cookiebanners.service.mode.privateBrowsing": 1,
   /* spaces may have cookies of their own */
   "privacy.userContext.ui.enabled": false,
 
@@ -92,13 +89,13 @@ export const DEFAULTS = {
   "browser.sessionstore.restore_pinned_tabs_on_demand": true,
 
   /* the window: tabs in a rail at the side */
+  /* the window is dressed here, over the engine's plain one: its own new dress ("Nova", held shut by the engine) stays off */
+  "browser.nova.enabled": false,
   "sidebar.revamp": true,
   "sidebar.verticalTabs": true,
   "sidebar.verticalTabs.dragToPinPromo.dismissed": true,
   "sidebar.new-sidebar.has-used": true,
   "sidebar.main.tools": "history,bookmarks",
-  "sidebar.animation.duration-ms": 180,
-  "sidebar.animation.expand-on-hover.duration-ms": 200,
   "browser.toolbars.bookmarks.visibility": "never",
   "browser.urlbar.groupLabels.enabled": false,
   "browser.startup.preXulSkeletonUI": false,

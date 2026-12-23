@@ -168,6 +168,7 @@ export function start() {
     child: { esModuleURI: "resource://moon/glance-child.sys.mjs", events: { click: { capture: true, mozSystemGroup: true }, keydown: {} } },
     matches: ["http://*/*", "https://*/*", "file:///*"],
     messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true, // (newer engines load nothing into the process of a page that does not say so)
   });
   onWindow(w => {
     const g = w.gBrowser;

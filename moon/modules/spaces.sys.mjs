@@ -8,12 +8,9 @@ import { answers, on } from "resource://moon/bridge.sys.mjs";
 import { sharedDir, look, dress } from "resource://moon/look.sys.mjs";
 import { el, line } from "resource://moon/dom.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
+import { parts } from "resource://moon/parts.sys.mjs";
 
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, {
-  ContextualIdentityService: "resource://gre/modules/ContextualIdentityService.sys.mjs",
-  SessionStore: "resource:///modules/sessionstore/SessionStore.sys.mjs",
-});
+const lazy = parts(["ContextualIdentityService", "SessionStore"]);
 
 const KEY = "moonSpace";
 /** Under the tabs: what was, what was kept, and the browser's own settings. */

@@ -154,5 +154,6 @@ export function start() {
     matches: ["http://*/*", "https://*/*"],
     allFrames: true,
     messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true, // (newer engines load nothing into the process of a page that does not say so)
   });
 }

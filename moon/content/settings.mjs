@@ -1,6 +1,8 @@
 import { s } from "./words.mjs";
 const mod = n => ChromeUtils.importESModule(`resource://moon/${n}.sys.mjs`);
 const { dress, choice, follows, hasShared, setOwn, own, onChange, look } = mod("look"), { MATERIALS, BASES, cssVars, resolve } = mod("material"), { el, line } = mod("dom"), shield = mod("shield"), rest = mod("rest");
+// ("162.0.2", or "153.9.0esr" where an older engine is still at work)
+const ENGINE = ChromeUtils.importESModule("resource://gre/modules/AppConstants.sys.mjs").AppConstants.MOZ_APP_VERSION_DISPLAY;
 const pc = n => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? "%" + n : n + " %");
 const P = Services.prefs, $ = q => document.querySelector(q), top = window.browsingContext.topChromeWindow, E = (...a) => el(document, ...a);
 document.title = "MoonBrowser · " + s("title");
@@ -149,7 +151,7 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   });
   watch("network.trr.uri", dns.show);
   watch("network.trr.mode", dns.show);
-  part("safe", "M5.5 9V6.800a4.5 4.5 0 0 1 9 0V9|M4 9h12v8H4z", tick("moon.guard.on", s("guard"), s("guardS")), tick("dom.security.https_only_mode", s("https"), s("httpsS")), tick("cookiebanners.service.mode", s("banner"), s("bannerS"), v => v > 0, v => (v ? 1 : 0)), tick("privacy.fingerprintingProtection", s("finger"), s("fingerS")), row(s("dns"), s("dnsS"), dns));
+  part("safe", "M5.5 9V6.800a4.5 4.5 0 0 1 9 0V9|M4 9h12v8H4z", tick("moon.guard.on", s("guard"), s("guardS")), tick("dom.security.https_only_mode", s("https"), s("httpsS")), tick("privacy.fingerprintingProtection", s("finger"), s("fingerS")), row(s("dns"), s("dnsS"), dns));
 }
 
 /* ── tunnel ── */
@@ -232,10 +234,10 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
 
 /* ── about ── */
 {
-  const open = u => top.openTrustedLinkIn(u, "tab"), src = E("a.out", { href: "https://archive.mozilla.org/pub/firefox/releases/" + Services.appinfo.version + "esr/source/" }, "archive.mozilla.org");
+  const open = u => top.openTrustedLinkIn(u, "tab"), src = E("a.out", { href: "https://archive.mozilla.org/pub/firefox/releases/" + ENGINE + "/source/" }, "archive.mozilla.org");
   src.addEventListener("click", e => { e.preventDefault(); open(src.href); });
   const [a, b] = s("credit1", "\u0000").split("\u0000");
-  part("about", "M10 2.500a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15|M10 9v5M10 6.300v.1", row(s("engine"), "", E("output", {}, `Gecko ${Services.appinfo.version} ESR`)), row(s("more"), s("moreS"), E("button.do", { onclick: () => open("about:preferences") }, s("open"))), row(s("licences"), "", E("button.do", { onclick: () => open("about:license") }, s("open"))), E("div", { id: "credits" }, E("p", {}, a, src, b), E("p", {}, s("credit2")), E("p", {}, s("credit3"))));
+  part("about", "M10 2.500a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15|M10 9v5M10 6.300v.1", row(s("engine"), "", E("output", {}, `Firefox ${ENGINE}`)), row(s("more"), s("moreS"), E("button.do", { onclick: () => open("about:preferences") }, s("open"))), row(s("licences"), "", E("button.do", { onclick: () => open("about:license") }, s("open"))), E("div", { id: "credits" }, E("p", {}, a, src, b), E("p", {}, s("credit2")), E("p", {}, s("credit3"))));
 }
 
 /* where one is */

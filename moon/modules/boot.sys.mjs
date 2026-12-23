@@ -22,6 +22,8 @@ export function setPref(branch, name, v) {
 
 export function boot(home) {
   const def = Services.prefs.getDefaultBranch("");
+  // (one the engine holds shut is opened first: a default under a lock would not be heard)
+  for (const k of Object.keys(DEFAULTS)) if (Services.prefs.prefIsLocked(k)) Services.prefs.unlockPref(k);
   for (const [k, v] of Object.entries(DEFAULTS)) guard(k, () => setPref(def, k, v))();
 
   // the name: before any window asks for it

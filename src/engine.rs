@@ -1,11 +1,11 @@
-//! The engine: Firefox ESR exactly as Mozilla builds it, fetched by this PC from Mozilla, checked, unpacked beside MoonBrowser, and
+//! The engine: Firefox exactly as Mozilla builds it, fetched by this PC from Mozilla, checked, unpacked beside MoonBrowser, and
 //! MoonBrowser's interface laid over it. Nothing of Mozilla's is changed or passed on: the engine reads MoonBrowser's files the way it
 //! reads any organisation's settings (a config file, policies), and draws MoonBrowser's own windows with them.
 //!
 //! ```text
 //! <MoonBrowser>\moonbrowser.exe
 //!              \moon\…                       the interface, as it came with this version
-//!              \engine\153.9.0esr-tr\         one engine, firefox.exe and all, with the interface laid over it
+//!              \engine\162.0.2-tr\            one engine, firefox.exe and all, with the interface laid over it
 //!              \engine\.fetch\                where the next one is fetched to
 //! ```
 
@@ -15,7 +15,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const VERSIONS: &str = "https://product-details.mozilla.org/1.0/firefox_versions.json";
+const VERSIONS: &str = "https://product-details.mozilla.org/1.0/";
 const ARCHIVE: &str = "https://archive.mozilla.org/pub/firefox/releases/";
 /// The one signer an engine is taken from.
 pub const MOZILLA: &str = "Mozilla Corporation";
@@ -34,7 +34,7 @@ impl Engine {
     }
 }
 
-/// "153.9.0esr" as numbers that order the way versions do.
+/// "162.0.2" (or "153.9.0esr", as MoonBrowser had before) as numbers that order the way versions do.
 pub fn rank(v: &str) -> Vec<u32> {
     v.trim_end_matches("esr").split('.').map(|p| p.parse().unwrap_or(0)).collect()
 }
@@ -56,15 +56,53 @@ pub fn here(root: &Path) -> Vec<Engine> {
     l
 }
 
-/// The ESR Mozilla gives out now.
+/// The newest Firefox this MoonBrowser was tried with, whole; a later one waits, see [`choose`].
+const TRIED: u32 = 162;
+/// How long a Firefox that came after this MoonBrowser waits for one that knows it, in days.
+const WAIT: u64 = 28;
+
+/// The Firefox to use now, from Mozilla's own lists.
 pub fn latest() -> Result<String, Failed> {
-    let v: serde_json::Value = serde_json::from_str(&net::text(VERSIONS)?).map_err(|e| Failed(format!("{VERSIONS}: {e}")))?;
-    let esr = v["FIREFOX_ESR"].as_str().unwrap_or("");
-    if esr.ends_with("esr") && rank(esr).len() >= 2 {
-        Ok(esr.into())
-    } else {
-        Err(Failed(format!("{VERSIONS}: no ESR")))
+    let list = |name: &str| -> Result<serde_json::Value, Failed> {
+        let url = format!("{VERSIONS}{name}.json");
+        serde_json::from_str(&net::text(&url)?).map_err(|e| Failed(format!("{url}: {e}")))
+    };
+    let v = list("firefox_versions")?;
+    let newest = v["LATEST_FIREFOX_VERSION"].as_str().filter(|v| rank(v).len() >= 2 && rank(v)[0] > 0).ok_or_else(|| Failed(format!("{VERSIONS}: no Firefox")))?;
+    if rank(newest)[0] <= TRIED {
+        return Ok(newest.into());
     }
+    let dates: Vec<(String, String)> = [list("firefox_history_major_releases")?, list("firefox_history_stability_releases")?]
+        .iter()
+        .filter_map(|l| l.as_object())
+        .flatten()
+        .filter_map(|(v, d)| Some((v.clone(), d.as_str()?.to_owned())))
+        .collect();
+    Ok(choose(newest, &dates, &day(crate::now().saturating_sub(WAIT * 86400))))
+}
+
+/// A new Firefox changes its windows, and MoonBrowser's lie over them. So one with a number this MoonBrowser has not been tried with waits
+/// for an update of MoonBrowser, with the last one it knows, mended as far as Mozilla did; but not longer than until `since`: a browser
+/// that is not mended any more is worse than one with a crooked button.
+fn choose(newest: &str, dates: &[(String, String)], since: &str) -> String {
+    let major = rank(newest)[0];
+    let old = dates.iter().any(|(v, d)| rank(v)[0] > TRIED && rank(v)[0] <= major && d.as_str() <= since);
+    let known = dates.iter().filter(|(v, _)| rank(v)[0] == TRIED).max_by_key(|(v, _)| rank(v));
+    match known {
+        Some((v, _)) if !old => v.clone(),
+        _ => newest.into(),
+    }
+}
+
+/// A day as Mozilla writes it, "2026-12-21".
+fn day(secs: u64) -> String {
+    let z = (secs / 86400) as i64 + 719_468;
+    let (era, doe) = (z / 146_097, z % 146_097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+    format!("{:04}-{m:02}-{d:02}", yoe + era * 400 + i64::from(m <= 2))
 }
 
 /// The language of the engine: the first of the user's own Windows languages Mozilla builds it in.
@@ -288,6 +326,25 @@ mod tests {
     fn versions_order_as_numbers() {
         assert!(rank("153.10.0esr") > rank("153.9.0esr"));
         assert!(rank("160.0esr") > rank("153.9.1esr"));
+        assert!(rank("162.0.2") > rank("153.9.0esr"));
+    }
+
+    #[test]
+    fn a_firefox_not_tried_yet_waits_but_not_for_ever() {
+        let l = |v: &[(&str, &str)]| v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
+        let (t, n) = (TRIED, TRIED + 1);
+        let dates = l(&[("115.47.0", "2027-01-08"), (&format!("{t}.0"), "2026-12-08"), (&format!("{t}.0.10"), "2026-12-28"), (&format!("{t}.0.9"), "2026-12-21"), (&format!("{n}.0"), "2027-01-08")]);
+        let newest = format!("{n}.0");
+        assert_eq!(choose(&newest, &dates, "2026-12-20"), format!("{t}.0.10"));
+        assert_eq!(choose(&newest, &dates, "2027-01-08"), newest);
+        assert_eq!(choose(&newest, &[], "2026-12-20"), newest);
+    }
+
+    #[test]
+    fn days_are_written_as_mozilla_does() {
+        assert_eq!(day(0), "1970-01-01");
+        assert_eq!(day(1_798_000_000), "2026-12-23");
+        assert_eq!(day(1_709_164_800), "2024-02-29");
     }
 
     #[test]

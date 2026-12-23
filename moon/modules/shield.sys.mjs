@@ -10,6 +10,7 @@ import { setTimeout, clearTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { onWindow, windows } from "resource://moon/window.sys.mjs";
 import { answers } from "resource://moon/bridge.sys.mjs";
+import { part } from "resource://moon/parts.sys.mjs";
 
 const lazy = {};
 XPCOMUtils.defineLazyServiceGetter(lazy, "DB", "@mozilla.org/tracking-db-service;1", Ci.nsITrackingDBService);
@@ -63,7 +64,7 @@ function read(lists) {
 
 /** The engine's client for lists, answering from here. */
 function feed() {
-  const { ContentClassifierRemoteSettingsClient: C } = ChromeUtils.importESModule("resource://gre/modules/ContentClassifierRemoteSettingsClient.sys.mjs");
+  const C = part("ContentClassifierRemoteSettingsClient");
   C.prototype.init = async function (s) {
     service = s;
     if (any) s.onListsChanged(NAMES, []);
@@ -289,6 +290,7 @@ export function start() {
     matches: ["http://*/*", "https://*/*"],
     allFrames: true,
     messageManagerGroups: ["browsers", "webext-browsers"],
+    safeForUntrustedWebProcess: true, // (newer engines load nothing into the process of a page that does not say so)
   });
   load().catch(console.error);
   let due = 0;

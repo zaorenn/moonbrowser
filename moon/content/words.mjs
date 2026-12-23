@@ -31,7 +31,7 @@ const W = {
   getOn: ["Downloads go to MoonGet", "İndirmeler MoonGet'e gitsin"], getOnS: ["Faster, resumable, with the notch's progress ring. Private windows keep their own", "Daha hızlı, kaldığı yerden sürer, notch'ta halkası görünür. Gizli pencereler kendi indirir"],
   guard: ["Look-alike guard", "Sahte site bekçisi"], guardS: ["Warns when a page that asks for a password only looks like a site you know. Worked out on this PC", "Parola isteyen sayfa tanıdığın bir siteye yalnızca benziyorsa uyarır. Bu bilgisayarda hesaplanır"],
   https: ["Encrypted connections only", "Yalnızca şifreli bağlantı"], httpsS: ["Asks before it opens a site that has none", "Şifresiz bir siteyi açmadan önce sorar"],
-  banner: ["Say no to cookie banners", "Çerez kutularına “hayır” de"], bannerS: ["Presses “reject” for you where it can", "Yapabildiği yerde “reddet”e senin yerine basar"],
+ 
   finger: ["Blur what tells this PC apart", "Bilgisayarı ele veren izleri bulandır"], fingerS: ["Sites see an ordinary machine", "Siteler sıradan bir makine görür"],
   dns: ["Names are looked up at", "Site adlarını kime sorar"], dnsS: ["Over an encrypted line, so that your provider does not see them", "Şifreli bir hattan; böylece internet sağlayıcın görmez"], dns0: ["The PC’s own way", "Bilgisayarınki"],
   tunnel: ["Tunnel", "Tünel"], tunnelP: ["A space can go out to the net another way than this PC does: through Tor, or through a proxy you bring. Names are then looked up at the far end, and if the way is cut, that space loads nothing rather than going out directly.", "Bir alan internete bu bilgisayardan başka bir yoldan çıkabilir: Tor'dan ya da getirdiğin bir vekil sunucudan. Site adları da o uçta sorulur; yol koparsa o alan doğrudan çıkmak yerine hiçbir şey yüklemez."],

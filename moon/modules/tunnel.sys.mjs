@@ -345,6 +345,7 @@ export function start() {
     child: { esModuleURI: "resource://moon/cut-child.sys.mjs", events: { DOMContentLoaded: {} } },
     matches: ["about:neterror?*", "about:httpsonlyerror?*"],
     messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true, // (newer engines load nothing into the process of a page that does not say so)
   });
   Services.obs.addObserver(() => proc?.kill?.(), "quit-application-granted");
 }
