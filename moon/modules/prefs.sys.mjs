@@ -88,6 +88,8 @@ export const DEFAULTS = {
   "browser.newtab.preload": false,
   /* the session is written once a minute when something changed, not every 15 seconds */
   "browser.sessionstore.interval": 60000,
+  /* the pinned sites of last time wait to be opened, as the other tabs do; rest.sys.mjs wakes those that may send notifications */
+  "browser.sessionstore.restore_pinned_tabs_on_demand": true,
 
   /* the window: tabs in a rail at the side */
   "sidebar.revamp": true,

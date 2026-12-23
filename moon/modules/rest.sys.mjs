@@ -60,6 +60,18 @@ async function look() {
   }
 }
 
+/** After a start pinned tabs sleep like the others. One whose site was allowed to send notifications is wanted for them: it wakes. */
+function wake(w) {
+  if (w.closed) return;
+  for (const t of w.gBrowser.tabs) {
+    if (!t.pinned || !t.hasAttribute("pending")) continue;
+    try {
+      const at = Services.scriptSecurityManager.createContentPrincipal(t.linkedBrowser.currentURI, { userContextId: +(t.getAttribute("usercontextid") ?? 0) });
+      if (Services.perms.testExactPermissionFromPrincipal(at, "desktop-notification") === Services.perms.ALLOW_ACTION) w.gBrowser.reloadTab(t);
+    } catch {}
+  }
+}
+
 export function start() {
   on("rest", () => all());
   answers.rest = async () => {
@@ -69,6 +81,7 @@ export function start() {
   };
   answers.memory = memory;
   onWindow(w => {
+    w.addEventListener("SSWindowRestored", () => w.setTimeout(() => w.requestIdleCallback(() => wake(w), { timeout: 5000 }), 1500), { once: true });
     timer ??= Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
     timer.initWithCallback(() => look().catch(console.error), MIN, Ci.nsITimer.TYPE_REPEATING_SLACK_LOW_PRIORITY);
     // a window put away for a while gives back what it only kept to be quick

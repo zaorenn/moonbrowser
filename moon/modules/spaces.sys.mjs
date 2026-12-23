@@ -320,8 +320,9 @@ export function start() {
     // the last tab of a space is closed: the space stays, with an empty page
     const close = g.removeTab;
     g.removeTab = function (tab, ...more) {
-      const id = tab.getAttribute("moon-space"), left = mine(w, id).filter(x => x !== tab);
-      if (!tab.pinned && !left.length && id === w.moon.space && g.tabs.length > 1 && !tab.closing) {
+      const id = tab.getAttribute("moon-space"), left = g.tabs.some(x => x !== tab && !x.pinned && !x.closing && [id, null].includes(x.getAttribute("moon-space")));
+      // (a tab without a space yet is one of last time, on its way back: the empty page of the start gives way to it)
+      if (!tab.pinned && !left && id === w.moon.space && g.tabs.length > 1 && !tab.closing) {
         const s = spaceOf(id);
         g.selectedTab = openIn(w, id);
         if (s.night) forget(id);
