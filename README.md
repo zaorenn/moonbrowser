@@ -44,6 +44,7 @@ MoonFiles, spaces are shared, and a change of look in one app shows in all at on
   turn it away) or through a proxy you bring (SOCKS5 or HTTPS, as most VPN providers offer). Nothing of such a space goes out directly,
   not even the names it looks up; if its way is cut, it loads nothing.
 - Firefox Sync, add-ons and everything else in Firefox's own settings work as in Firefox.
+- **Its settings are in FoolMoon too**: Settings > Apps changes them from there, at once while it runs and at its next start otherwise.
 
 ## Install
 
@@ -84,6 +85,7 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
 - **Kalkan**, yerleşik, eklentisiz: reklam, izleyici, zararlı ve sahte siteler, çerez duvarları, açılır pencereler. İstekler motorun
   içinde değerlendirilir, öğeler sayfanın kendi betiklerinden önce gizlenir ve yamanır; reklam penceresi hiç açılmaz.
 - **Sahte site bekçisi:** parola isteyen bir sayfa, tanıdığın bir siteye yalnızca benziyorsa uyarır; bu bilgisayarda hesaplanır.
+- **Ayarları FoolMoon'da da var**: Ayarlar > Uygulamalar'dan değişir; uygulama açıksa hemen, kapalıysa bir sonraki açılışında uygulanır.
 - **"Eski hali gitti."** Yanında FoolMoon varsa: bir siteye yüklediğin dosyayı sonradan değiştirirsen çentik, sitede eski halinin kaldığını
   söyler. Yalnızca gerçekten gönderilen dosyalar, bu bilgisayarda tutulur; gizli pencerede hiç. Tek düğmeyle kapanır.
 - **Baştan sıkı:** yalnızca HTTPS, şifreli DNS (Quad9), sıkı izleme koruması, parmak izi bulanıklaştırma, çerez kutularını gizleme,
