@@ -2,7 +2,7 @@
 name = "moontunnel"
 version = "0.3.0-beta.1"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 description = "MoonBrowser's tunnel: a SOCKS5 door on this PC, for the browser alone, that goes out through Tor"
 publish = false
 

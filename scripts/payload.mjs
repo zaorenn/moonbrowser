@@ -18,4 +18,5 @@ for (const d of ['engine', 'l10n']) cpSync(join('moon', d), join(out, 'moon', d)
 jar('moon', ['modules', 'content'], join(out, 'moon', 'moon.jar'));
 writeFileSync(join(out, 'moon', 'chrome.manifest'), intoJar(readFileSync(join('moon', 'chrome.manifest'), 'utf8')));
 copyFileSync('LICENSE', join(out, 'LICENSE.txt'));
+copyFileSync('NOTICE', join(out, 'NOTICE.txt'));
 execFileSync(process.execPath, ['crates/foolmoon-core/kit/notices.mjs', 'moonbrowser,moontunnel', join(out, 'THIRD-PARTY-NOTICES.txt'), '--own', 'docs/notices.txt', '--allow', 'MPL-2.0'], { stdio: 'inherit' });

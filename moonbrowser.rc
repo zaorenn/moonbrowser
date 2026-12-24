@@ -17,7 +17,7 @@ BEGIN
       VALUE "ProductVersion", "0.1.0"
       VALUE "OriginalFilename", "moonbrowser.exe"
       VALUE "InternalName", "moonbrowser"
-      VALUE "LegalCopyright", "MIT, FoolMoon. Pages are drawn by the Firefox engine (MPL-2.0), fetched from Mozilla."
+      VALUE "LegalCopyright", "AGPL-3.0, zaorenn (FoolMoon). Pages are drawn by the Firefox engine (MPL-2.0), fetched from Mozilla."
     END
   END
   BLOCK "VarFileInfo"

@@ -12,7 +12,7 @@ No filter list comes with MoonBrowser. Each PC fetches them from their makers, o
 EasyList, EasyPrivacy and the EasyList Cookie List (easylist.to, GPL-3.0 or CC BY-SA 3.0),
 uBlock Origin's uAssets (GPL-3.0), AdGuard's Turkish filter (GPL-3.0). They are read as data;
 none of their code is in MoonBrowser. The scriptlets that carry out "+js(...)" rules are MoonBrowser's
-own (moon/modules/patches.js, MIT).
+own (moon/modules/patches.js, AGPL-3.0-or-later).
 
 The tunnel
 ----------

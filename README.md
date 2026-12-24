@@ -63,7 +63,11 @@ cargo build --release; node scripts/payload.mjs target/release dist/moonbrowser;
 
 ## Licences
 
-MoonBrowser is MIT. Firefox is Mozilla's, under the Mozilla Public License 2.0, fetched from Mozilla and not changed; Firefox and Mozilla
+[AGPL-3.0-or-later](LICENSE), with the additional terms in [NOTICE](NOTICE): use it, change it and pass it on, also for money, but give the
+source of what you pass on or run for others under the same licence, say in it that it is based on MoonBrowser by zaorenn, mark what you changed,
+and give it a name and a logo of your own.
+
+Firefox is Mozilla's, under the Mozilla Public License 2.0, fetched from Mozilla and not changed; Firefox and Mozilla
 are trademarks of the Mozilla Foundation, which neither makes nor endorses MoonBrowser. The shield's lists are fetched from their makers
 and remain theirs. See [docs/notices.txt](docs/notices.txt).
 

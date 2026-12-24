@@ -1,4 +1,4 @@
-// Made by scripts/material.mjs from the launcher's src/ui/material.ts (MIT, zaorenn). Change it there.
+// Made by scripts/material.mjs from the launcher's src/ui/material.ts (AGPL-3.0, zaorenn). Change it there.
 /**
  * Moonstone: the surface every FoolMoon app is cut from.
  *
