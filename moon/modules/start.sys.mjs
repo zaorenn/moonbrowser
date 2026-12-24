@@ -6,7 +6,12 @@ export const START = "chrome://moon/content/start.html", SETTINGS = "chrome://mo
 
 export function openSettings(w, part = "") {
   const url = SETTINGS + (part ? "#" + part : "");
-  for (const x of w.gBrowser.tabs) if (x.linkedBrowser.currentURI.specIgnoringRef === SETTINGS) return void (w.gBrowser.selectedTab = x);
+  for (const x of w.gBrowser.tabs) {
+    if (x.linkedBrowser.currentURI.specIgnoringRef !== SETTINGS) continue;
+    w.gBrowser.selectedTab = x;
+    if (part) x.linkedBrowser.contentDocument?.getElementById(part)?.scrollIntoView();
+    return;
+  }
   w.openTrustedLinkIn(url, "tab");
 }
 export function start() {
