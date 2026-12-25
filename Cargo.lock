@@ -2180,7 +2180,7 @@ dependencies = [
 
 [[package]]
 name = "moonbrowser"
-version = "0.3.0-beta.6"
+version = "0.3.0-beta.7"
 dependencies = [
  "ed25519-dalek",
  "embed-resource",
