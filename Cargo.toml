@@ -1,6 +1,6 @@
 [package]
 name = "moonbrowser"
-version = "0.3.0-beta.5"
+version = "0.3.0-beta.6"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 description = "MoonBrowser: FoolMoon's browser, laid over the Firefox engine as Mozilla builds it"

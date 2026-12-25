@@ -166,7 +166,7 @@ test('while working, a distracting site waits and can be opened anyway', { skip 
     assert.match(said, /127\.0\.0\.1 (waits until your focus session ends|odak bitene kadar bekliyor)/);
     assert.notEqual(await f.run(() => gBrowser.selectedBrowser.contentTitle), 'Files', 'the page was not loaded');
     // anyway: it loads
-    await f.run(() => gBrowser.getNotificationBox(gBrowser.selectedBrowser).getNotificationWithValue('moon-focus').buttonContainer.querySelector('button').click());
+    await f.run(() => gBrowser.getNotificationBox(gBrowser.selectedBrowser).getNotificationWithValue('moon-focus').buttonContainer.querySelector('.notification-button').click());
     assert.equal(await f.until(() => gBrowser.selectedBrowser.contentTitle === 'Files'), true);
   } finally {
     writeFileSync(join(f.shared, 'system.json'), JSON.stringify({ focus: false }));
