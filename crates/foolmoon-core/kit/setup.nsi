@@ -332,6 +332,14 @@ Section
   SetOverwrite try
   File /r "${PAYLOAD}\*"
   ${If} ${Errors}
+    ; closed a moment ago and already started again (by the guard of a session, by the user): its files were held while they were
+    ; written. What is held steps aside, whoever holds it, and all of it is written once more.
+    Call SetAside
+    !insertmacro EACH files AWAY
+    ClearErrors
+    File /r "${PAYLOAD}\*"
+  ${EndIf}
+  ${If} ${Errors}
     SetErrorLevel 7
     Abort
   ${EndIf}
@@ -383,10 +391,26 @@ Section
 SectionEnd
 
 Section Uninstall
-  Call un.Closed
-  ; the app takes back what it set in Windows: file types, start-up, its line in apps.json
+  ; the app takes back what it set in Windows: file types, start-up, its line in apps.json, the desktop itself. While its program is
+  ; still there under its name: one that will not close steps aside below, and then nothing could take it back
   nsExec::Exec /TIMEOUT=20000 '"$INSTDIR\${EXE}" --leave'
   Pop $0
+  Call un.Closed
+  ; the one that was open until now may have written some of it again
+  ${If} ${FileExists} "$INSTDIR\${EXE}"
+    nsExec::Exec /TIMEOUT=20000 '"$INSTDIR\${EXE}" --leave'
+    Pop $0
+  ${EndIf}
+  ; whatever happened above: Windows never starts with a program of this folder as its desktop
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows NT\CurrentVersion\Winlogon" "Shell"
+  StrLen $1 "$INSTDIR\"
+  ${For} $2 0 3
+    StrCpy $3 $0 $1 $2
+    ${If} $3 == "$INSTDIR\"
+      DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\Winlogon" "Shell"
+      ${Break}
+    ${EndIf}
+  ${Next}
   DeleteRegKey HKCU "${KEY}"
   Delete "$SMPROGRAMS\FoolMoon\${NAME}.lnk"
   RMDir "$SMPROGRAMS\FoolMoon"
