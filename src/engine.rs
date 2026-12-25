@@ -58,6 +58,11 @@ pub fn here(root: &Path) -> Vec<Engine> {
 
 /// The newest Firefox this MoonBrowser was tried with, whole; a later one waits, see [`choose`].
 const TRIED: u32 = 162;
+/// A later Firefox may be found to go well with the MoonBrowsers already out there: its number is then put here, signed, and what it
+/// mends does not wait for an update of MoonBrowser (made by scripts/sign-tried.mjs of zaorenn/foolmoon-launcher, where the key is).
+const SAID: &str = "https://raw.githubusercontent.com/zaorenn/moonbrowser/main/tried.json";
+/// The public half of the key FoolMoon's releases are signed with.
+const KEY: &str = "dddaa1007d26ed9b8606584f2d61b883423fa2689a315d41f5609485fc9895fb";
 /// How long a Firefox that came after this MoonBrowser waits for one that knows it, in days.
 const WAIT: u64 = 28;
 
@@ -72,22 +77,46 @@ pub fn latest() -> Result<String, Failed> {
     if rank(newest)[0] <= TRIED {
         return Ok(newest.into());
     }
+    let tried = net::text(SAID).ok().and_then(|t| said(&t, KEY)).unwrap_or(0).max(TRIED);
+    if rank(newest)[0] <= tried {
+        return Ok(newest.into());
+    }
     let dates: Vec<(String, String)> = [list("firefox_history_major_releases")?, list("firefox_history_stability_releases")?]
         .iter()
         .filter_map(|l| l.as_object())
         .flatten()
         .filter_map(|(v, d)| Some((v.clone(), d.as_str()?.to_owned())))
         .collect();
-    Ok(choose(newest, &dates, &day(crate::now().saturating_sub(WAIT * 86400))))
+    Ok(choose(newest, tried, &dates, &day(crate::now().saturating_sub(WAIT * 86400))))
+}
+
+/// The number in `{"firefox":163,"sig":"<128 hex digits>"}`, if the signature is of this key and for this number of MoonBrowser's.
+fn said(text: &str, key: &str) -> Option<u32> {
+    use ed25519_dalek::{Signature, VerifyingKey};
+    fn unhex<const N: usize>(s: &str) -> Option<[u8; N]> {
+        let mut out = [0u8; N];
+        if s.len() != N * 2 || !s.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return None;
+        }
+        for (i, b) in out.iter_mut().enumerate() {
+            *b = u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok()?;
+        }
+        Some(out)
+    }
+    let v: serde_json::Value = serde_json::from_str(text).ok()?;
+    let n = u32::try_from(v["firefox"].as_u64()?).ok()?;
+    let key = VerifyingKey::from_bytes(&unhex::<32>(key)?).ok()?;
+    let sig = Signature::from_bytes(&unhex::<64>(v["sig"].as_str()?)?);
+    key.verify_strict(format!("MoonBrowser tried\nfirefox {n}\n").as_bytes(), &sig).ok().map(|()| n)
 }
 
 /// A new Firefox changes its windows, and MoonBrowser's lie over them. So one with a number this MoonBrowser has not been tried with waits
 /// for an update of MoonBrowser, with the last one it knows, mended as far as Mozilla did; but not longer than until `since`: a browser
 /// that is not mended any more is worse than one with a crooked button.
-fn choose(newest: &str, dates: &[(String, String)], since: &str) -> String {
+fn choose(newest: &str, tried: u32, dates: &[(String, String)], since: &str) -> String {
     let major = rank(newest)[0];
-    let old = dates.iter().any(|(v, d)| rank(v)[0] > TRIED && rank(v)[0] <= major && d.as_str() <= since);
-    let known = dates.iter().filter(|(v, _)| rank(v)[0] == TRIED).max_by_key(|(v, _)| rank(v));
+    let old = dates.iter().any(|(v, d)| rank(v)[0] > tried && rank(v)[0] <= major && d.as_str() <= since);
+    let known = dates.iter().filter(|(v, _)| rank(v)[0] == tried).max_by_key(|(v, _)| rank(v));
     match known {
         Some((v, _)) if !old => v.clone(),
         _ => newest.into(),
@@ -335,9 +364,9 @@ mod tests {
         let (t, n) = (TRIED, TRIED + 1);
         let dates = l(&[("115.47.0", "2027-01-08"), (&format!("{t}.0"), "2026-12-08"), (&format!("{t}.0.10"), "2026-12-28"), (&format!("{t}.0.9"), "2026-12-21"), (&format!("{n}.0"), "2027-01-08")]);
         let newest = format!("{n}.0");
-        assert_eq!(choose(&newest, &dates, "2026-12-20"), format!("{t}.0.10"));
-        assert_eq!(choose(&newest, &dates, "2027-01-08"), newest);
-        assert_eq!(choose(&newest, &[], "2026-12-20"), newest);
+        assert_eq!(choose(&newest, TRIED, &dates, "2026-12-20"), format!("{t}.0.10"));
+        assert_eq!(choose(&newest, TRIED, &dates, "2027-01-08"), newest);
+        assert_eq!(choose(&newest, TRIED, &[], "2026-12-20"), newest);
     }
 
     #[test]
@@ -411,6 +440,21 @@ mod tests {
         assert!(!engine.join("moon/content").exists());
         fs::remove_dir_all(engine).unwrap();
         fs::remove_dir_all(moon).unwrap();
+    }
+
+    #[test]
+    fn a_later_firefox_is_taken_early_only_on_a_signed_word() {
+        use ed25519_dalek::{Signer, SigningKey};
+        let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+        let k = SigningKey::from_bytes(&[7; 32]);
+        let (key, sig) = (hex(k.verifying_key().as_bytes()), hex(&k.sign(b"MoonBrowser tried\nfirefox 163\n").to_bytes()));
+        let text = |n: u32, sig: &str| format!(r#"{{"firefox":{n},"sig":"{sig}"}}"#);
+        assert_eq!(said(&text(163, &sig), &key), Some(163));
+        assert_eq!(said(&text(164, &sig), &key), None, "the word is for one number");
+        assert_eq!(said(&text(163, &sig), KEY), None, "and of one key");
+        for bad in ["", "404: Not Found", "{}", r#"{"firefox":163}"#, r#"{"firefox":163,"sig":"zz"}"#] {
+            assert_eq!(said(bad, &key), None, "{bad}");
+        }
     }
 
     #[test]

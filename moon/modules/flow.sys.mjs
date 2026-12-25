@@ -1,13 +1,14 @@
 /**
  * Ay Akışı (handoff): the page in front, told to the family a moment after it settles, so the notch can offer to go on with it.
  * The same file as every FoolMoon app keeps (`handoff.moonbrowser.json` in the shared folder, foolmoon_core::handoff): its title,
- * its address, and what MoonBrowser is started with to open it again. A private window's pages are never told, nor what is not
- * a web page (the start page, settings).
+ * its address, and what MoonBrowser is started with to open it again. A private window's pages are never told, nor those of a space
+ * that goes out another way or forgets, nor what is not a web page (the start page, settings).
  *
  * The same page goes on the family's list of what was done too (`seen.moonbrowser.json`, foolmoon_core::recent): the launcher's
  * search finds it, the notch's day line shows it. Not while the user turned that list off (the shared flag `timeline`).
  */
 import { sharedDir } from "resource://moon/look.sys.mjs";
+import { hushed, jarOf } from "resource://moon/spaces.sys.mjs";
 import { onWindow } from "resource://moon/window.sys.mjs";
 
 const SETTLE = 2500;
@@ -24,7 +25,7 @@ function tell(w) {
   if (!w || w.closed) return;
   const b = w.gBrowser?.selectedBrowser;
   if (!b) return;
-  const item = itemOf({ url: b.currentURI?.spec, title: b.contentTitle, isPrivate: w.document.documentElement.hasAttribute("privatebrowsingmode") });
+  const item = itemOf({ url: b.currentURI?.spec, title: b.contentTitle, isPrivate: w.document.documentElement.hasAttribute("privatebrowsingmode") || hushed(jarOf(w.gBrowser.selectedTab)) });
   if (!item) return;
   const key = item.title + "\n" + item.sub;
   if (key === last) return;

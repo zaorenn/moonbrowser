@@ -48,3 +48,36 @@ test('null puts a setting back as it came', async () => {
   const v = await sheet(x => item(x, 'moon.gap').value === 8);
   assert.equal(item(v, 'moon.palette').value, true);
 });
+
+test('a protection is taken away only by the one who sits here', async () => {
+  const wish = async (o, yes) => {
+    writeFileSync(join(f.shared, WISH), JSON.stringify(o));
+    return f.run(async yes => {
+      const S = ChromeUtils.importESModule('resource://moon/sheet.sys.mjs'), was = S.ask.may, asked = [];
+      S.ask.may = async l => { asked.push(...l.map(x => x.key)); return yes; };
+      try { await S.take(); } finally { S.ask.may = was; }
+      return asked;
+    }, yes);
+  };
+  const on = k => f.run(k => Services.prefs.getBoolPref(k), k);
+  assert.deepEqual(await wish({ 'moon.guard.on': false, 'moon.gap': 10 }, false), ['moon.guard.on']);
+  assert.equal(await on('moon.guard.on'), true);
+  assert.equal(await f.run(() => Services.prefs.getIntPref('moon.gap')), 10);
+  assert.deepEqual(read(WISH), {});
+  assert.deepEqual(await wish({ 'moon.guard.on': false }, true), ['moon.guard.on']);
+  assert.equal(await on('moon.guard.on'), false);
+  // putting one up asks nothing
+  assert.deepEqual(await wish({ 'moon.guard.on': true, 'moon.gap': null }, false), []);
+  assert.equal(await on('moon.guard.on'), true);
+});
+
+test('the question is a window of the browser, and no answer is a no', async () => {
+  writeFileSync(join(f.shared, WISH), JSON.stringify({ 'moon.guard.on': false }));
+  await f.run(() => { window.took = ChromeUtils.importESModule('resource://moon/sheet.sys.mjs').take(); });
+  let text;
+  for (let i = 0; i < 60 && !text; i++) { await nap(50); text = await f.call('WebDriver:GetAlertText').then(r => r?.value ?? r, () => ''); }
+  assert.match(String(text), /FoolMoon/);
+  await f.call('WebDriver:DismissAlert');
+  await f.run(async () => { await window.took; });
+  assert.equal(await f.run(() => Services.prefs.getBoolPref('moon.guard.on')), true);
+});

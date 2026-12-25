@@ -1,11 +1,17 @@
 /** The card of a space: its name, its stone, what it keeps to itself and how it goes out. Opens over its moon. And the bare view. */
 import { onWindow } from "resource://moon/window.sys.mjs";
-import { change, go, move, remove, spaceOf, spaces, step } from "resource://moon/spaces.sys.mjs";
+import { change, go, move, remove, spaceOf, spaces, step, wouldShut } from "resource://moon/spaces.sys.mjs";
 import { settle, sitesOf } from "resource://moon/homes.sys.mjs";
 import { el, line } from "resource://moon/dom.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
 
 export const STONES = ["", "#DB3036", "#D9792F", "#C9A34A", "#6FA06A", "#4D9AA3", "#6C8FB8", "#B9778C"];
+
+/** Before a space goes out directly again: its pages are closed, and that is said first. */
+export function mayGoOut(w, id) {
+  const n = wouldShut(id);
+  return !n || Services.prompt.confirm(w, t("directTitle"), t("directAsk", n, spaceOf(id).name));
+}
 
 function card(w, at, id) {
   const doc = w.document, s = spaceOf(id);
@@ -25,13 +31,14 @@ function card(w, at, id) {
     put({ stone: c });
   } })));
   const ways = el(doc, "div.moon-cut", { role: "radiogroup", "aria-label": t("way") }, [["", "direct"], ["tunnel", "tunnel"], ["tor", "tor"]].map(([v, k]) => el(doc, "button", { role: "radio", "aria-checked": String(s.way === v), onclick: e => {
+    if (!v && !mayGoOut(w, id)) return;
     ways.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b === e.currentTarget)));
     put({ way: v });
   } }, t(k))));
   const gone = el(doc, "button.moon-quiet", { onclick: () => {
     if (!gone.hasAttribute("sure")) {
       gone.setAttribute("sure", "");
-      gone.textContent = t("sure");
+      gone.textContent = t(s.way || s.night ? "sureShut" : "sure");
       return;
     }
     c.hidePopover();

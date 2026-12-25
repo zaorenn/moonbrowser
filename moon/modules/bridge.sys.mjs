@@ -1,6 +1,12 @@
 /** The browser's place among the FoolMoon apps: what it hears from them, what it answers, what it tells them. */
 import { reread, sharedDir } from "resource://moon/look.sys.mjs";
 
+/** (asked for when it is needed: the spaces hear from here themselves) */
+const secret = tab => {
+  const { hushed, jarOf } = ChromeUtils.importESModule("resource://moon/spaces.sys.mjs");
+  return hushed(jarOf(tab));
+};
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -25,9 +31,11 @@ function front() {
   return w;
 }
 
-/** Lets YouTube play audio/video without an extra click when opened from Alt+Space, unless the user explicitly blocked it. */
+/** Lets YouTube play audio/video without an extra click when opened from Alt+Space: said once for a profile, what the user chooses then stays. */
 export function allowYoutubeAutoplay() {
   try {
+    if (Services.prefs.getBoolPref("moon.youtube.asked", false)) return;
+    Services.prefs.setBoolPref("moon.youtube.asked", true);
     const prin = Services.scriptSecurityManager.createContentPrincipalFromOrigin("https://www.youtube.com");
     if (Services.perms.testExactPermissionFromPrincipal(prin, "autoplay-media") === Services.perms.UNKNOWN_ACTION) {
       Services.perms.addFromPrincipal(prin, "autoplay-media", Services.perms.ALLOW_ACTION, Services.perms.EXPIRE_NEVER);
@@ -38,12 +46,13 @@ export function allowYoutubeAutoplay() {
 }
 
 const norm = s => (s ?? "").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i");
-/** Open tabs that hold every word, the likelier first. */
+/** Open tabs that hold every word, the likelier first; none of a private window, nor of a space that goes out another way or forgets. */
 export function tabs(q, limit = 8) {
   const words = norm(q).split(/\s+/).filter(Boolean), out = [];
   for (const w of Services.wm.getEnumerator("navigator:browser")) {
     if (w.closed || w.document.documentElement.hasAttribute("privatebrowsingmode")) continue;
     for (const t of w.gBrowser.tabs) {
+      if (secret(t)) continue;
       const url = t.linkedBrowser.currentURI.spec, title = t.label, hay = norm(title + " " + url);
       if (!words.every(x => hay.includes(x))) continue;
       const n = norm(title);
@@ -101,7 +110,7 @@ export const answers = {
   /** The page in front, for whoever notes where something came from. A private window is nobody's business. */
   now() {
     const w = win();
-    if (!w || w.document.documentElement.hasAttribute("privatebrowsingmode")) return null;
+    if (!w || w.document.documentElement.hasAttribute("privatebrowsingmode") || secret(w.gBrowser.selectedTab)) return null;
     const b = w.gBrowser.selectedBrowser;
     return /^https?$/.test(b.currentURI.scheme) ? { title: b.contentTitle, url: b.currentURI.specIgnoringRef } : null;
   },

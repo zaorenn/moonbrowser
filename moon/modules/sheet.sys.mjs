@@ -1,11 +1,12 @@
 /**
  * MoonBrowser's settings in FoolMoon's Settings: put up in the shared folder as settings.moonbrowser.json, in the words of the page
  * here. What is changed there is a wish (settings.moonbrowser.wish.json, setting to value) carried out here and struck out; the
- * profile has no other writer. The proxy stays on the page here: its address may hold a password, and the shared folder is plain text.
+ * profile has no other writer. Any program can write such a wish: one that would take a protection away (the shield, the guard, the VPN)
+ * is asked about here first. The proxy stays on the page here: its address may hold a password, and the shared folder is plain text.
  */
 import { answers, on, win } from "resource://moon/bridge.sys.mjs";
 import { hasShared, sharedDir } from "resource://moon/look.sys.mjs";
-import { tr } from "resource://moon/text.sys.mjs";
+import { t, tr } from "resource://moon/text.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -126,18 +127,38 @@ async function show() {
   said = now;
 }
 
+/** The protections: taken away only by the one who sits here. */
+const GUARDS = new Set(["moon.vpn.on", "moon.guard.on", "dom.security.https_only_mode", "privacy.fingerprintingProtection", ...["on", "ads", "trackers", "danger", "walls", "popups"].map(k => "moon.shield." + k)]);
+/** Whether a wish takes a protection away. Pure. */
+export const loosens = (x, v) => GUARDS.has(x.key) && x.value === true && (v === null ? x.default : v) === false;
+/** Asks in the window in front whether these may go; how it asks is a test's to change. */
+export const ask = {
+  async may(items) {
+    const w = win();
+    if (!w) return false;
+    const f = Services.prompt.BUTTON_POS_0 * Services.prompt.BUTTON_TITLE_YES + Services.prompt.BUTTON_POS_1 * Services.prompt.BUTTON_TITLE_NO + Services.prompt.BUTTON_POS_1_DEFAULT;
+    const r = await Services.prompt.asyncConfirmEx(w.browsingContext, Services.prompt.MODAL_TYPE_INTERNAL_WINDOW, t("loosenTitle"), t("loosenAsk", items.map(x => x.title).join(", ")), f, null, null, null, null, false, {});
+    return r.getProperty("buttonNumClicked") === 0;
+  },
+};
+
 export async function take() {
   const seen = await json(WISH), keys = Object.keys(seen);
   if (!keys.length) return;
   const all = sheet().pages.flatMap(p => p.items);
+  const less = keys.map(k => all.find(i => i.key === k)).filter(x => x && takes(x, seen[x.key]) && loosens(x, seen[x.key]));
+  const no = less.length && !(await ask.may(less).catch(() => false)) ? new Set(less.map(x => x.key)) : new Set();
   for (const k of keys) {
     const x = all.find(i => i.key === k), v = seen[k];
+    if (no.has(k)) continue;
     if (!x || !takes(x, v)) console.warn("moon: sheet:", k, "does not take that");
     else if (v === null) P.clearUserPref(k);
     else if (typeof v === "boolean") P.setBoolPref(k, v);
     else if (typeof v === "number") P.setIntPref(k, v);
     else P.setStringPref(k, v.trim());
   }
+  // (a refusal is shown there too: the switch goes back)
+  if (no.size) said = "";
   await show();
   // only what was carried out goes; one wished for meanwhile is heard as the next change
   const left = await json(WISH);

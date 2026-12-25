@@ -26,6 +26,8 @@ before(async () => {
   exe = join(mg, 'moonget.exe');
   copyFileSync(source, exe);
   writeFileSync(join(mg, 'host.json'), JSON.stringify({ data: join(root, 'data'), downloads: dl }));
+  // (Windows looks a program over that it sees for the first time, which takes seconds: not while a download waits for it)
+  try { execFileSync(exe, ['--native-host'], { input: '', timeout: 60000, stdio: ['pipe', 'ignore', 'ignore'] }); } catch {}
   net = await web(sites);
   const at = `127.0.0.1:${net.port}`;
   // the file is given only with the page's cookie: that MoonGet gets it shows the cookies went along
@@ -80,9 +82,13 @@ test('a download goes to MoonGet with the site cookies, and the browser keeps no
     await nap(100);
   }
   assert.equal(got.length, BODY.length, 'MoonGet saved the whole file');
+  // (a small file is here before MoonGet's word that it took it is back in the browser)
   const left = await f.run(async () => {
     const { Downloads } = ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs');
-    return (await (await Downloads.getList(Downloads.ALL)).getAll()).length;
+    const list = await Downloads.getList(Downloads.ALL);
+    let n;
+    for (let i = 0; i < 40 && (n = (await list.getAll()).length); i++) await new Promise(r => setTimeout(r, 50));
+    return n;
   });
   assert.equal(left, 0, "the browser's own list holds nothing of it");
 });
@@ -110,6 +116,50 @@ test('the page in front is told to the family, a private one is not', { skip }, 
   assert.equal(list[0].title, 'Files');
   const again = await f.run(() => ChromeUtils.importESModule('resource://moon/flow.sys.mjs').withSeen([{ kind: 'page', title: 'A', sub: 'u' }, { kind: 'page', title: 'B', sub: 'v' }], { title: 'B', sub: 'v', args: [], at: 9 }));
   assert.deepEqual(again.map(i => i.title), ['B', 'A']);
+});
+
+// What stays with the browser, and a folder chosen for one download. The same small server, asked by a form, from spaces, and with a folder.
+test('a form\'s answer, a routed or forgetting space and the VPN keep their downloads; a chosen folder goes along', { skip }, async () => {
+  const at = `127.0.0.1:${net.port}`, how = [];
+  const give = name => async (_u, q, r) => { how.push(name + ' ' + q.method); r.setHeader('content-type', 'application/octet-stream'); r.setHeader('content-disposition', `attachment; filename="${name}"`); if (name === 'chosen.bin') await nap(2500); return BODY; };
+  sites[`${at}/form`] = (_u, _q, r) => { r.setHeader('content-type', 'text/html'); return '<title>Form</title><form method=post action="/posted.bin"><button id=b>x</button></form>'; };
+  for (const n of ['posted.bin', 'night.bin', 'chosen.bin']) sites[`${at}/${n}`] = give(n);
+  const stays = name => f.until(async (dir, name) => { const p = PathUtils.join(dir, name); return (await IOUtils.exists(p)) && (await IOUtils.stat(p)).size === 300000; }, join(root, 'firefox'), name);
+  await f.run(async url => {
+    const t = gBrowser.addTab(url, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+    gBrowser.selectedTab = t;
+    for (let i = 0; i < 100 && t.linkedBrowser.contentTitle !== 'Form'; i++) await new Promise(r => setTimeout(r, 50));
+  }, `http://${at}/form`);
+  await f.call('WebDriver:SwitchToWindow', { handle: await f.run(() => ChromeUtils.importESModule('chrome://remote/content/shared/NavigableManager.sys.mjs').NavigableManager.getIdForBrowser(gBrowser.selectedBrowser)) });
+  await f.content();
+  await f.run(() => document.getElementById('b').click());
+  await f.chrome();
+  await stays('posted.bin');
+  await f.run(async url => {
+    const s = ChromeUtils.importESModule('resource://moon/spaces.sys.mjs'), n = s.add('Gece', { night: true });
+    s.go(window, n.id);
+    gBrowser.selectedTab = s.openIn(window, n.id, url);
+  }, `http://${at}/night.bin`);
+  await stays('night.bin');
+  await nap(1500);
+  assert.deepEqual(how, ['posted.bin POST', 'night.bin GET'], 'neither was asked for a second time');
+  assert.ok(!existsSync(join(dl, 'posted.bin')) && !existsSync(join(dl, 'night.bin')));
+  // "save as", into a folder of one's own
+  const own = join(root, 'own');
+  mkdirSync(own);
+  await f.run(async (url, path) => {
+    const s = ChromeUtils.importESModule('resource://moon/spaces.sys.mjs'), { Downloads: D } = ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs');
+    s.go(window, s.spaces().list[0].id);
+    const d = await D.createDownload({ source: { url }, target: path });
+    d.start().catch(() => {});
+    await (await D.getList(D.PUBLIC)).add(d);
+  }, `http://${at}/chosen.bin`, join(own, 'chosen.bin'));
+  for (let i = 0; i < 100 && !(existsSync(join(own, 'chosen.bin')) && readFileSync(join(own, 'chosen.bin')).length === BODY.length); i++) await nap(100);
+  await nap(1200);
+  assert.equal(readFileSync(join(own, 'chosen.bin')).length, BODY.length);
+  assert.ok(!existsSync(join(dl, 'chosen.bin')) && !existsSync(join(root, 'firefox', 'chosen.bin')));
+  assert.equal(how.filter(h => h.startsWith('chosen')).length > 1, true, 'MoonGet asked for it itself: ' + how);
+  assert.equal(await f.run(async () => { const { Downloads: D } = ChromeUtils.importESModule('resource://gre/modules/Downloads.sys.mjs'); return (await (await D.getList(D.ALL)).getAll()).filter(d => d.source.url.includes('chosen')).length; }), 0);
 });
 
 // Evrensel Raf: what a right click puts on the family's shelf, through the launcher's command line.

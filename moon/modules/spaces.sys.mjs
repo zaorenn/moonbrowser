@@ -3,7 +3,7 @@
  * here takes the files and the launcher along. A space may keep its own cookies, go out to the net its own way, and forget everything
  * when it is closed for the night.
  */
-import { onWindow, windows } from "resource://moon/window.sys.mjs";
+import { onOpening, onWindow, windows } from "resource://moon/window.sys.mjs";
 import { answers, on } from "resource://moon/bridge.sys.mjs";
 import { sharedDir, look, dress } from "resource://moon/look.sys.mjs";
 import { el, line } from "resource://moon/dom.sys.mjs";
@@ -11,6 +11,7 @@ import { t } from "resource://moon/text.sys.mjs";
 import { parts } from "resource://moon/parts.sys.mjs";
 
 const lazy = parts(["ContextualIdentityService", "SessionStore"]);
+const SYS = () => Services.scriptSecurityManager.getSystemPrincipal();
 
 const KEY = "moonSpace";
 /** Under the tabs: what was, what was kept, and the browser's own settings. */
@@ -57,6 +58,8 @@ function readNow() {
   try {
     const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
     f.initWithPath(file());
+    // (gone for a moment while another app writes it is not empty: the spaces, and with them what is open in them, stay)
+    if (state && !(f.exists() && f.fileSize)) return state;
     return parse(f.exists() && f.fileSize < 262144 ? Cu.readUTF8File(f) : "{}");
   } catch {
     return state ?? parse("{}");
@@ -90,19 +93,76 @@ export function jar(s) {
   }
   return id;
 }
+const num = name => Services.prefs.getIntPref(name, 0);
+/** The jar of the tabs of space `s` that go out through the VPN on their own; 0 when there has been none yet and none is to be made. */
+export function vpnJar(s, make = true) {
+  const pref = `moon.jar.vpn.${s.id}`, C = lazy.ContextualIdentityService;
+  let id = num(pref);
+  if (make && (!id || !C.getPublicIdentityFromId(id))) {
+    id = C.create("VPN", "circle", "toolbar").userContextId;
+    Services.prefs.setIntPref(pref, id);
+  }
+  return id;
+}
 /** The space whose cookies a tab, or a connection, uses. */
-export const ofJar = id => (id ? spaces().list.find(s => Services.prefs.getIntPref(`moon.jar.${s.id}`, 0) === id) : undefined);
+export const ofJar = id => (id ? spaces().list.find(s => num(`moon.jar.${s.id}`) === id || num(`moon.jar.vpn.${s.id}`) === id) : undefined);
+export const jarOf = tab => +(tab?.getAttribute?.("usercontextid") ?? 0);
+/** Whether a jar is that of tabs with the VPN on. */
+export const isVpn = id => !!id && spaces().list.some(s => num(`moon.jar.vpn.${s.id}`) === id);
+/** Whether a jar was one of ours or anybody's and is no more: what still asks from it belongs to a space that was removed. */
+export const isGone = id => id > 5 && id < 0x7fffffff && !lazy.ContextualIdentityService.getPublicIdentityFromId(id);
+/**
+ * Whether nothing of what is done in a jar is to be written down: not in the history, not for the other apps, not for MoonGet. So it is
+ * for what goes out another way (the address of a page opened through Tor is not left lying about, nor asked for directly later on), and
+ * for a space that forgets.
+ */
+export function hushed(id) {
+  const s = ofJar(id);
+  return !!s && (!!s.way || s.night || isVpn(id));
+}
 
 /* ── going from one to the other ── */
+/** Whether the jar of a tab is one that belongs in space `s`. */
+const fits = (s, j) => j === jar(s) || (!!j && j === vpnJar(s, false));
+const routed = s => !!s?.way;
+/** What a tab is, told to it: the VPN's sign, and that the engine writes nothing of it into the history. */
+function mark(tab) {
+  const j = jarOf(tab), b = tab.linkedBrowser;
+  tab.toggleAttribute("moon-vpn", isVpn(j));
+  if (!b || !hushed(j)) return;
+  b.setAttribute("disableglobalhistory", "true");
+  try {
+    if (b.browsingContext) b.browsingContext.useGlobalHistory = false;
+  } catch (e) {
+    console.error("moon: history", e);
+  }
+}
+/** Opens a tab again in the jar it belongs in; nothing of it goes out before that (see the tunnel's filter). */
+function rehome(w, tab, id) {
+  Services.tm.dispatchToMainThread(() => {
+    const g = w.gBrowser, s = spaceOf(id), j = jarOf(tab);
+    if (w.closed || tab.closing || !tab.isConnected || tab.pinned || s?.id !== id || fits(s, j)) return;
+    // (one of a space that is gone is not opened another way than it was)
+    if (!isGone(j)) {
+      const b = tab.linkedBrowser, now = b.currentURI?.spec ?? "", url = /^(about:blank)?$/.test(now) ? b.userTypedValue || undefined : now, sel = tab.selected;
+      const to = openIn(w, id, url, { inBackground: true, tabIndex: tab._tPos + 1, triggeringPrincipal: SYS() });
+      if (sel) g.selectedTab = to;
+    }
+    g.removeTab(tab, { animate: false, skipPermitUnload: true });
+  });
+}
 const mine = (w, id) => w.gBrowser.tabs.filter(x => !x.pinned && x.getAttribute("moon-space") === id && !x.closing);
 function assign(w, tab, id) {
   tab.setAttribute("moon-space", id);
   lazy.SessionStore.setCustomTabValue(tab, KEY, id);
 }
 function adopt(w, tab) {
-  const kept = lazy.SessionStore.getCustomTabValue(tab, KEY);
-  const id = spaces().list.some(s => s.id === kept) ? kept : (tab.owner ?? tab.openerTab)?.getAttribute?.("moon-space") || w.moon.space;
+  const kept = lazy.SessionStore.getCustomTabValue(tab, KEY), j = jarOf(tab);
+  const id = ofJar(j)?.id ?? (spaces().list.some(s => s.id === kept) ? kept : (tab.owner ?? tab.openerTab)?.getAttribute?.("moon-space") || w.moon.space);
   assign(w, tab, id);
+  mark(tab);
+  // (a jar an add-on made is its own business)
+  if (!fits(spaceOf(id), j) && (!j || isGone(j))) rehome(w, tab, id);
   if (id === w.moon.space || tab.pinned) w.gBrowser.showTab(tab);
   else if (!tab.selected) w.gBrowser.hideTab(tab, "moon");
 }
@@ -151,22 +211,60 @@ export function add(name, more = {}) {
   tell();
   return s;
 }
+/** The jar of a space goes, with all that is in it. */
+function empty(pref) {
+  const j = num(pref);
+  Services.prefs.clearUserPref(pref);
+  if (j) lazy.ContextualIdentityService.remove(j);
+}
+/** The pages of a space that went out another way, or forgets, are closed when it no longer does: they are not asked for directly. */
+function shut(id) {
+  const jars = [num(`moon.jar.${id}`), num(`moon.jar.vpn.${id}`)].filter(Boolean);
+  for (const w of windows()) {
+    const all = new Set([...mine(w, id), ...w.gBrowser.tabs.filter(x => !x.closing && jars.includes(jarOf(x)))]);
+    for (const x of all) w.gBrowser.removeTab(x, { animate: false, skipPermitUnload: true });
+  }
+}
+/** How many pages would be closed if space `id` went out directly from now on. */
+export const wouldShut = id => (routed(spaceOf(id)) ? windows().flatMap(w => mine(w, id)).filter(x => /^https?$/.test(x.linkedBrowser.currentURI?.scheme)).length : 0);
+/** After the spaces changed, here or in another app: the pages follow. */
+function follow(was) {
+  for (const s of was.list) {
+    const n = state.list.find(x => x.id === s.id);
+    if (routed(s) && n && !routed(n)) {
+      shut(s.id);
+      empty(`moon.jar.${s.id}`);
+    }
+    if (n) continue;
+    leave(s, state.list[0]);
+    for (const k of ["", "vpn."]) empty(`moon.jar.${k}${s.id}`);
+  }
+  // a space that now keeps to itself (its own cookies, another way out) takes its open pages into its jar: none stays behind going out directly
+  for (const s of state.list) {
+    if (!s.own && !s.way && !s.night) continue;
+    for (const w of windows())
+      for (const x of mine(w, s.id))
+        if (!fits(s, jarOf(x)) && (!jarOf(x) || routed(s))) {
+          const sel = x.selected, to = openIn(w, s.id, x.linkedBrowser.currentURI.spec, { inBackground: true, triggeringPrincipal: SYS() });
+          if (sel) w.gBrowser.selectedTab = to;
+          w.gBrowser.removeTab(x);
+        }
+  }
+}
+/** The tabs of a space that goes: what went out another way (or forgets) is closed, others open again in the space they go to, with its cookies. */
+function leave(s, to) {
+  for (const w of windows()) if (w.moon.space === s.id) go(w, to.id, { quiet: true });
+  if (routed(s) || s.night) shut(s.id);
+  else for (const w of windows()) move(w, mine(w, s.id), to.id);
+}
 export function change(id, to) {
   const i = state.list.findIndex(s => s.id === id);
   if (i < 0) return;
+  const was = { list: [...state.list] };
   state.list[i] = clean({ ...state.list[i], ...to, id });
   const j = Services.prefs.getIntPref(`moon.jar.${id}`, 0);
   if (j && to.name) lazy.ContextualIdentityService.update(j, state.list[i].name, "circle", "toolbar");
-  // a space that now keeps to itself (its own cookies, another way out) takes its open pages into its jar: none stays behind going out directly
-  const k = jar(state.list[i]);
-  if (k)
-    for (const w of windows())
-      for (const x of mine(w, id))
-        if (+(x.getAttribute("usercontextid") ?? 0) !== k && !x.pinned) {
-          const url = x.linkedBrowser.currentURI.spec, sel = x.selected;
-          openIn(w, id, url, { inBackground: !sel, triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
-          w.gBrowser.removeTab(x);
-        }
+  follow(was);
   save().catch(console.error);
   windows().forEach(w => w.moon.space === id && wear(w));
   tell();
@@ -174,27 +272,24 @@ export function change(id, to) {
 export function remove(id) {
   const l = state.list;
   if (l.length < 2) return;
-  const i = l.findIndex(s => s.id === id), to = l[i ? i - 1 : 1], j = Services.prefs.getIntPref(`moon.jar.${id}`, 0);
-  for (const w of windows()) {
-    if (w.moon.space === id) go(w, to.id, { quiet: true });
-    // (tabs with cookies of their own open again in the space they go to, with its cookies: the jar goes with the space)
-    if (j) move(w, [...mine(w, id)], to.id);
-    else for (const x of mine(w, id)) assign(w, x, to.id);
-  }
+  const i = l.findIndex(s => s.id === id), to = l[i ? i - 1 : 1], s = l[i];
+  if (!s) return;
+  leave(s, to);
   l.splice(i, 1);
   if (state.active === id) state.active = to.id;
-  if (j) lazy.ContextualIdentityService.remove(j);
-  Services.prefs.clearUserPref(`moon.jar.${id}`);
+  for (const k of ["", "vpn."]) empty(`moon.jar.${k}${id}`);
   save().catch(console.error);
   for (const w of windows()) for (const x of mine(w, w.moon.space)) w.gBrowser.showTab(x);
   tell();
 }
 export function move(w, tabs, id) {
-  const g = w.gBrowser, to = jar(spaceOf(id));
+  const g = w.gBrowser, s = spaceOf(id);
   for (const x of tabs) {
     if (x.getAttribute("moon-space") === id) continue;
-    if (+(x.getAttribute("usercontextid") ?? 0) !== to) {
-      openIn(w, id, x.linkedBrowser.currentURI.spec, { inBackground: true, triggeringPrincipal: x.linkedBrowser.contentPrincipal });
+    // (a tab with the VPN on keeps it)
+    const to = isVpn(jarOf(x)) && !routed(s) ? vpnJar(s) : jar(s);
+    if (jarOf(x) !== to) {
+      openIn(w, id, x.linkedBrowser.currentURI.spec, { inBackground: true, userContextId: to || 0, triggeringPrincipal: x.linkedBrowser.contentPrincipal });
       g.removeTab(x);
       continue;
     }
@@ -210,8 +305,7 @@ export function move(w, tabs, id) {
 
 /** A night space closes: what it gathered goes. */
 async function forget(id) {
-  const j = Services.prefs.getIntPref(`moon.jar.${id}`, 0);
-  if (j) await new Promise(r => Services.clearData.deleteDataFromOriginAttributesPattern({ userContextId: j }, { onDataDeleted: r }));
+  for (const j of [num(`moon.jar.${id}`), num(`moon.jar.vpn.${id}`)]) if (j) await new Promise(r => Services.clearData.deleteDataFromOriginAttributesPattern({ userContextId: j }, { onDataDeleted: r }));
 }
 
 /* ── the moons at the foot of the rail ── */
@@ -238,17 +332,20 @@ function draw(w) {
   strip.querySelector(".moon-name").textContent = l[at]?.name ?? "";
 }
 
-export function start() {
-  state = readNow();
-  on("shared", () => {
+/** Another app may have changed the spaces. */
+export function reread() {
     const v = readNow();
     if (JSON.stringify(v) === JSON.stringify(state)) return;
-    const went = v.active !== state.active;
+    const went = v.active !== state.active, was = state;
     state = v;
+    follow(was);
     tell();
     const top = windows().find(w => w === Services.wm.getMostRecentWindow("navigator:browser"));
     if (went && top) go(top, v.active, { quiet: true });
-  });
+}
+export function start() {
+  state = readNow();
+  on("shared", reread);
   answers.spaces = () => ({ list: spaces().list, active: spaces().active });
   answers.space = id => {
     const w = Services.wm.getMostRecentWindow("navigator:browser");
@@ -258,7 +355,10 @@ export function start() {
   onWindow(w => {
     if (w.document.documentElement.getAttribute("chromehidden")?.includes("toolbar")) return;
     const g = w.gBrowser, doc = w.document;
-    w.moon.space = spaces().active;
+    // (a window opened from a page of a space, or for one, is in that space)
+    const first = jarOf(g.selectedTab), active = spaceOf(spaces().active);
+    const near = !fits(active, first) && !routed(active) ? spaces().list.find(s => !jar(s)) : null;
+    w.moon.space = (ofJar(first) ?? near ?? active).id;
     w.moon.last = new Map();
     const strip = el(doc, "div", { id: "moon-spaces", slot: "tabstrip" }, el(doc, "div.moon-row", { role: "group" }), el(doc, "span.moon-name"), el(doc, "button.moon-add", { title: t("newSpace"), "aria-label": t("newSpace") }),
       el(doc, "span.moon-tools", {}, TOOLS.map(([k, d]) => el(doc, "button.moon-tool", { "data-tool": k, title: t(k), "aria-label": t(k) }, line(doc, d, 16)))));
@@ -303,11 +403,20 @@ export function start() {
     // a new tab keeps to the space it was opened in, cookies and all
     const addTab = g.addTab;
     g.addTab = function (uri, o = {}, ...more) {
-      const j = o.userContextId === undefined && !o.openerBrowser && !o.createLazyBrowser ? jar(spaceOf(w.moon.space)) : 0;
+      // (what is opened from a tab with the VPN on has it too, but for an empty page)
+      const from = o.ownerTab ?? g.selectedTab, blank = !uri || uri === w.BROWSER_NEW_TAB_URL || /^(chrome|resource|moz-extension):|^about:(?!blank)/.test(uri);
+      const j = o.userContextId === undefined && !o.openerBrowser && !o.createLazyBrowser ? (!blank && isVpn(jarOf(from)) ? jarOf(from) : jar(spaceOf(w.moon.space))) : 0;
       return addTab.call(this, uri, j ? { ...o, userContextId: j } : o, ...more);
     };
     g.tabContainer.addEventListener("TabOpen", e => adopt(w, e.target));
-    g.tabContainer.addEventListener("TabUnpinned", e => assign(w, e.target, w.moon.space));
+    g.tabContainer.addEventListener("TabUnpinned", e => {
+      const x = e.target, at = ofJar(jarOf(x))?.id ?? w.moon.space;
+      assign(w, x, at);
+      if (at !== w.moon.space) g.hideTab(x, "moon");
+      else if (!fits(spaceOf(at), jarOf(x)) && !jarOf(x)) rehome(w, x, at);
+    });
+    // (a tab whose page went to sleep, or to another process, gets a new place for its page)
+    for (const e of ["TabBrowserInserted", "TabRemotenessChange"]) g.tabContainer.addEventListener(e, x => mark(x.target));
     doc.addEventListener("SSTabRestoring", e => adopt(w, e.target));
     g.tabContainer.addEventListener("TabSelect", e => {
       // (a tab of another space was picked from a list or by another app: the space comes with it)
@@ -331,7 +440,15 @@ export function start() {
     wear(w);
     draw(w);
   });
-  // after a night, what was left behind by a crash goes too
-  Services.tm.idleDispatchToMainThread(() => spaces().list.filter(s => s.night).forEach(s => forget(s.id)), 5000);
+  // after a night, what was left behind by a crash goes too, before anything can be opened there
+  for (const s of spaces().list) if (s.night) forget(s.id).catch(console.error);
+  onOpening((w, args) => {
+    // a new window begins in the space one is in, with its cookies and its way out: the engine opens the first tab in the jar named here
+    const j = jar(spaceOf(spaces().active));
+    // (a tab torn off into a window of its own brings its jar along)
+    if (!j || (args[5] !== undefined && args[5] !== null) || args[0]?.linkedBrowser) return;
+    if (args.length < 9) args[8] ??= SYS();
+    args[5] = j;
+  });
 }
 export { look };

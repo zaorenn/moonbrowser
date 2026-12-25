@@ -8,7 +8,8 @@
 
 - **Firefox's engine, untouched.** On first start MoonBrowser fetches the newest Firefox from Mozilla, checks it against Mozilla's SHA-512 sums
   and code signature, and keeps it beside itself. A newer one is looked for once a day in the background and used from the next start. A Firefox
-  with a new number waits until MoonBrowser has been tried with it, four weeks at most; mends to the present one come at once.
+  with a new number waits until MoonBrowser has been tried with it (a signed word on GitHub says so), four weeks at most; mends to the
+  present one come at once.
   Security fixes come from Mozilla, on Mozilla's schedule.
 - **Its own window.** Tabs in a rail at the side, the address as a groove a pane of glass rises from, the page cut into the stone. The
   look is the one chosen in FoolMoon (eight materials, depth, softness, gloss, texture, clearness, the light's direction), or its own. With glass or crystal
@@ -22,14 +23,17 @@
   engine (Firefox carries Brave's adblock matcher; MoonBrowser feeds it the public lists), elements are hidden and pages patched
   before their own scripts run, and an ad window is refused before it exists.
 - **The tunnel.** A space can go out through Tor, built in (Arti, the Tor Project's own Rust client), or through a proxy you bring;
-  each space has circuits of its own, its names are looked up at the far end, and when the way is cut it loads nothing.
+  each space has circuits of its own, its names are looked up at the far end, and when the way is cut it loads nothing. One tab can go
+  that way too (the VPN button): it gets cookies of its own, and what it starts in the background or opens goes the same way.
+  Pages of such spaces and tabs are not written into the history, shown to other programs or handed to MoonGet.
 - **The look-alike guard.** A page that asks for a password under a name that only looks like one you know (`раураl.com`, `githuh.com`,
   `turkiye.gov.tr.odeme.xyz`) is called out, worked out on this PC from your own history and saved sign-ins.
 - **"That was the old one."** With FoolMoon beside it: change a file after uploading it to a site, and the notch tells you the site still has
   the old one. Only files really sent are noted, on this PC, never those of a private window; one switch turns it off.
 - **Strict from the start:** HTTPS only, DNS over HTTPS (Quad9), strict tracking protection, fingerprinting blurred, cookie banners
   hidden, WebRTC kept from giving the address away, no telemetry, nothing sponsored, the machine-learning parts off.
-- **Little memory.** Tabs you do not look at rest after 20 minutes (or when a budget is passed) and wake where you left them; a minimised
+- **Little memory.** Tabs you do not look at rest after 20 minutes (or when a budget is passed) and wake where you left them, one you typed
+  something into excepted; a minimised
   window gives back what it only kept to be quick. With every list at work MoonBrowser uses about 15 MB more than plain Firefox,
   in one process fewer.
 
@@ -42,9 +46,10 @@ MoonFiles, spaces are shared, and a change of look in one app shows in all at on
 
 - MoonBrowser has no VPN servers. The tunnel sends chosen spaces through Tor (built in, free, run by volunteers; slower, and some sites
   turn it away) or through a proxy you bring (SOCKS5 or HTTPS, as most VPN providers offer). Nothing of such a space goes out directly,
-  not even the names it looks up; if its way is cut, it loads nothing.
+  not even the names it looks up; if its way is cut, it loads nothing. A torrent would, so a magnet link from there is not opened.
 - Firefox Sync, add-ons and everything else in Firefox's own settings work as in Firefox.
 - **Its settings are in FoolMoon too**: Settings > Apps changes them from there, at once while it runs and at its next start otherwise.
+  One that takes a protection away (the shield, the guard, the VPN) is asked about in the browser first.
 
 ## Install
 
@@ -79,7 +84,7 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
 
 - **Firefox motoru, dokunulmadan.** İlk açılışta en yeni Firefox Mozilla'dan alınır, Mozilla'nın SHA-512 listesine ve imzasına göre doğrulanır.
   Daha yenisine günde bir kez arka planda bakılır, bir sonraki açılışta kullanılır. Yeni numaralı bir Firefox, MoonBrowser onunla
-  denenene kadar bekler, en çok dört hafta; eldekinin düzeltmeleri hemen gelir.
+  denenene kadar bekler (denendiğini GitHub'daki imzalı bir dosya söyler), en çok dört hafta; eldekinin düzeltmeleri hemen gelir.
 - **Kendi penceresi:** yanda bir rayda sekmeler, içinden cam yükselen bir oluk olarak adres, taşa oyulmuş sayfa. Görünüm FoolMoon'da
   seçilenle aynıdır ya da kendine aittir (sekiz malzeme; derinlik, yumuşaklık, parlaklık, doku, saydamlık, ışığın yönü).
 - **Alanlar:** iş, okul, ev; her birinin sekmeleri, rengi, istenirse kendi çerezleri ya da son sekmesiyle her şeyi unutması.
@@ -90,13 +95,16 @@ and remain theirs. See [docs/notices.txt](docs/notices.txt).
   içinde değerlendirilir, öğeler sayfanın kendi betiklerinden önce gizlenir ve yamanır; reklam penceresi hiç açılmaz.
 - **Sahte site bekçisi:** parola isteyen bir sayfa, tanıdığın bir siteye yalnızca benziyorsa uyarır; bu bilgisayarda hesaplanır.
 - **Ayarları FoolMoon'da da var**: Ayarlar > Uygulamalar'dan değişir; uygulama açıksa hemen, kapalıysa bir sonraki açılışında uygulanır.
+  Bir korumayı kapatan değişikliği (kalkan, bekçi, VPN) tarayıcı önce sana sorar.
 - **"Eski hali gitti."** Yanında FoolMoon varsa: bir siteye yüklediğin dosyayı sonradan değiştirirsen çentik, sitede eski halinin kaldığını
   söyler. Yalnızca gerçekten gönderilen dosyalar, bu bilgisayarda tutulur; gizli pencerede hiç. Tek düğmeyle kapanır.
 - **Baştan sıkı:** yalnızca HTTPS, şifreli DNS (Quad9), sıkı izleme koruması, parmak izi bulanıklaştırma, çerez kutularını gizleme,
   telemetri yok, sponsorlu içerik yok.
-- **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır. Bütün listeler çalışırken düz Firefox'tan yaklaşık
+- **Az bellek:** bakılmayan sekmeler uyur, açılınca kaldığı yerden uyanır; içine bir şey yazdığın sekme uyutulmaz. Bütün listeler çalışırken düz Firefox'tan yaklaşık
   15 MB fazla kullanır.
 - **Tünel:** seçilen alanlar Tor'dan (yerleşik, ücretsiz) ya da getirdiğin bir vekil sunucudan (SOCKS5/HTTPS; VPN sağlayıcılarının
   çoğu verir) çıkar. Böyle bir alandan hiçbir şey, sorduğu site adları bile, doğrudan çıkmaz; yol koparsa hiçbir şey yüklemez.
   Her alan Tor'da kendi devrelerinden çıkar, siteler iki alanı aynı çıkıştan birbirine bağlayamaz.
+  Tek bir sekme de VPN düğmesiyle bu yoldan çıkabilir: kendi çerezleri olur, açtığı sekmeler ve arka plan işleri de aynı yoldan gider.
+  Bu sayfalar geçmişe yazılmaz, başka programlara gösterilmez, MoonGet'e verilmez.
 - **Dürüst not:** MoonBrowser'ın kendi VPN sunucusu yoktur.

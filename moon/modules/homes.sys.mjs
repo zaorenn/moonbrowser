@@ -4,7 +4,7 @@
  * on before anything of it is asked for, so the space it was opened from never meets it.
  */
 import { onWindow } from "resource://moon/window.sys.mjs";
-import { go, onSpaces, openIn, spaces } from "resource://moon/spaces.sys.mjs";
+import { go, isVpn, ofJar, onSpaces, openIn, spaces } from "resource://moon/spaces.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
 
 const PREF = "moon.homes";
@@ -63,6 +63,9 @@ const watch = {
     const b = info.browsingContext?.top?.embedderElement, w = b?.ownerDocument?.defaultView, tab = w?.gBrowser?.getTabForBrowser?.(b);
     // (a pinned tab belongs to every space, a private window to none)
     if (!tab || !w.moon?.last || tab.pinned || w.PrivateBrowsingUtils.isWindowPrivate(w) || tab.getAttribute("moon-space") === id) return;
+    // (a page opened through Tor or the VPN stays there: one of its links must not lead out directly)
+    const j = info.originAttributes?.userContextId ?? 0;
+    if (isVpn(j) || ofJar(j)?.way) return;
     ch.cancel(Cr.NS_BINDING_ABORTED);
     const uri = ch.URI, by = info.triggeringPrincipal;
     Services.tm.dispatchToMainThread(() => send(b, uri, id, by));

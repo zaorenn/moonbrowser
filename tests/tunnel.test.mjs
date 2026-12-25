@@ -138,7 +138,7 @@ test("the VPN: button toggles only the active tab; global VPN sends every tab th
   const st = await f.run(async () => {
     const b = document.getElementById("moon-vpn"), was = b.getAttribute("state");
     b.click();
-    await new Promise(r => setTimeout(r, 300));
+    for (let i = 0; i < 60 && b.getAttribute("state") === "off"; i++) await new Promise(r => setTimeout(r, 50));
     return [was, b.getAttribute("state"), b.getAttribute("aria-pressed"), Services.prefs.getBoolPref("moon.vpn.on"), gBrowser.selectedTab.hasAttribute("moon-vpn")];
   });
   assert.deepEqual(st.slice(0, 1), ["off"]);

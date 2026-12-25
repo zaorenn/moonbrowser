@@ -9,12 +9,22 @@ export const onWindow = f => {
   ready.push(f);
   for (const w of Services.wm.getEnumerator("navigator:browser")) if (w.gBrowserInit?.delayedStartupFinished) f(w);
 };
+const opening = [];
+/** Called with each browser window and what it is opened with (`window.arguments`), before the engine makes its first tab. */
+export const onOpening = f => opening.push(f);
 export const windows = () => [...Services.wm.getEnumerator("navigator:browser")].filter(w => !w.closed && w.moon);
 
 const sheet = name => (sheets[name] ??= sss.preloadSheet(Services.io.newURI(`chrome://moon/content/${name}.css`), sss.AUTHOR_SHEET));
 
 function early(doc) {
   const w = doc.defaultView;
+  for (const f of opening) {
+    try {
+      if (w.arguments) f(w, w.arguments);
+    } catch (e) {
+      console.error("moon: opening", e);
+    }
+  }
   w.windowUtils.addSheet(sheet("window"), w.windowUtils.AUTHOR_SHEET);
   dress(doc);
   measure(w);

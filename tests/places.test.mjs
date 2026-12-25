@@ -25,7 +25,7 @@ test('a saved password is filled only in the space it was saved in', async () =>
   const r = await f.run(async () => {
     const V = ChromeUtils.importESModule('resource://moon/vault.sys.mjs');
     const S = ChromeUtils.importESModule('resource://moon/spaces.sys.mjs');
-    const work = S.add('İş'), jar = S.jar(work);
+    const work = S.add('İş'), jar = S.jar(work), third = S.jar(S.add('Okul'));
     const mk = (u, p) => { const l = Cc['@mozilla.org/login-manager/loginInfo;1'].createInstance(Ci.nsILoginInfo); l.init('http://site.test', 'http://site.test', null, u, p, '', ''); return l; };
     V.savingFrom(jar);
     const a = await Services.logins.addLoginAsync(mk('work@x', 'w-secret'));
@@ -39,7 +39,7 @@ test('a saved password is filled only in the space it was saved in', async () =>
       gBrowser.removeTab(tab);
       return found.err ?? found.logins.map(l => l.username);
     };
-    return { work: await ask(jar), home: await ask(0), other: await ask(jar + 1000), marks: [V.jarOf(a.guid) === jar, V.jarOf(b.guid)], newOwn: work.own };
+    return { work: await ask(jar), home: await ask(0), other: await ask(third), marks: [V.jarOf(a.guid) === jar, V.jarOf(b.guid)], newOwn: work.own };
   });
   assert.equal(r.newOwn, true, 'a new space has cookies of its own');
   assert.deepEqual(r.marks, [true, 0]);

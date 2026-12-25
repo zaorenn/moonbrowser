@@ -1,9 +1,10 @@
 /**
  * Web panels: sites kept at the side (a chat, a calendar, music), opened over the page as a card of glass from a row of stones above the
  * spaces, in their phone layout. Only one panel lives at a time, and a panel put away is let go after a while: a panel costs nothing
- * while it is not looked at.
+ * while it is not looked at. One that plays goes on until it is quiet. It goes out as the space does it is opened from, with its cookies.
  */
 import { onWindow } from "resource://moon/window.sys.mjs";
+import { hushed, jar, spaceOf } from "resource://moon/spaces.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
 import { mark } from "resource://moon/places.sys.mjs";
 
@@ -40,6 +41,7 @@ function row(w) {
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.url) toggle(w, b.dataset.url);
+      else if (hushed(+(w.gBrowser.selectedTab.getAttribute("usercontextid") ?? 0))) return;
       else if (add(w.gBrowser.currentURI.spec)) toggle(w, w.gBrowser.currentURI.spec);
     });
     r.addEventListener("contextmenu", e => {
@@ -78,20 +80,24 @@ export function toggle(w, url) {
 export function open(w, url) {
   const doc = w.document;
   let p = w.moon.panel;
-  if (p && p.url !== url) close(w, true);
+  const j = jar(spaceOf(w.moon.space));
+  if (p && (p.url !== url || p.jar !== j)) close(w, true);
   p = w.moon.panel;
   if (!p) {
     const card = doc.createXULElement("vbox");
     card.id = "moon-panel";
     const b = doc.createXULElement("browser");
-    for (const [k, v] of [["type", "content"], ["remote", "true"], ["maychangeremoteness", "true"], ["disableglobalhistory", "true"], ["messagemanagergroup", "browsers"], ["flex", "1"]]) b.setAttribute(k, v);
+    for (const [k, v] of [["type", "content"], ["remote", "true"], ["maychangeremoteness", "true"], ["disableglobalhistory", "true"], ["messagemanagergroup", "browsers"], ["flex", "1"], ...(j ? [["usercontextid", String(j)]] : [])]) b.setAttribute(k, v);
     card.append(b);
     doc.getElementById("browser").append(card);
     try {
       b.browsingContext.customUserAgent = PHONE;
     } catch {}
     b.fixupAndLoadURIString(url, { triggeringPrincipal: Services.scriptSecurityManager.createNullPrincipal({}) });
-    p = w.moon.panel = { url, card, browser: b, shown: false, timer: 0 };
+    p = w.moon.panel = { url, jar: j, card, browser: b, shown: false, timer: 0, plays: false };
+    const it = p;
+    b.addEventListener("DOMAudioPlaybackStarted", () => (it.plays = true));
+    b.addEventListener("DOMAudioPlaybackStopped", () => (it.plays = false));
   }
   w.clearTimeout(p.timer);
   p.shown = true;
@@ -110,6 +116,8 @@ export function close(w, now = false) {
   w.document.documentElement.removeAttribute("moon-panel");
   w.clearTimeout(p.timer);
   const go = () => {
+    // (music is not cut off for having been put away)
+    if (p.plays && !p.shown && w.moon.panel === p && !now) return void (p.timer = w.setTimeout(go, LET_GO));
     p.card.remove();
     if (w.moon.panel === p) w.moon.panel = null;
   };

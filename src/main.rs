@@ -104,9 +104,29 @@ fn failed(why: &str) -> String {
     }
 }
 
-/// Splits incoming CLI arguments into HTTP(S) URLs and sanitized args without Firefox's `-osint`/`-url` flags
-/// (which conflict with `-profile` on Windows and make Firefox ESR exit silently without opening the link).
+/// What Windows hands over after `-osint`: `-url` and one address or file, no switch, and nothing after it.
+fn outside(args: &[OsString]) -> (Vec<OsString>, Vec<String>, bool) {
+    let one = match args {
+        [flag, one] if flag.eq_ignore_ascii_case("-url") || flag.eq_ignore_ascii_case("--url") => one,
+        _ => return (vec![], vec![], false),
+    };
+    let s = one.to_string_lossy();
+    let low = s.to_ascii_lowercase();
+    if low.starts_with("http://") || low.starts_with("https://") {
+        return (vec![one.clone()], vec![s.into_owned()], true);
+    }
+    let whole = std::path::Path::new(one).is_absolute() || low.starts_with("file:///");
+    (if whole { vec![one.clone()] } else { vec![] }, vec![], false)
+}
+
+/// Splits what MoonBrowser is started with into web addresses and what is handed on to the engine, without Firefox's `-osint`/`-url`
+/// (they do not go together with `-profile`: Firefox would end without a word). What `-osint` is there for is kept here: Windows
+/// starts it with `-osint -url <address>`, the address comes from any program or page, and nothing in it may be taken for another
+/// switch of Firefox. So after `-osint` only the one address counts, and only if it is one.
 fn split_args(args: &[OsString]) -> (Vec<OsString>, Vec<String>, bool) {
+    if args.first().is_some_and(|a| a.eq_ignore_ascii_case("-osint")) {
+        return outside(&args[1..]);
+    }
     let mut clean = Vec::with_capacity(args.len());
     let mut urls = Vec::new();
     let mut only_urls = true;
@@ -114,10 +134,6 @@ fn split_args(args: &[OsString]) -> (Vec<OsString>, Vec<String>, bool) {
     while i < args.len() {
         let s = args[i].to_string_lossy();
         let low = s.to_ascii_lowercase();
-        if low == "-osint" {
-            i += 1;
-            continue;
-        }
         if low == "-url" || low == "--url" {
             if let Some(next) = args.get(i + 1) {
                 let u = next.to_string_lossy().into_owned();
@@ -275,6 +291,13 @@ mod tests {
         assert_eq!(clean, vec![a("https://example.com/a")]);
         assert_eq!(urls, vec!["https://example.com/a"]);
         assert!(only);
+
+        // nothing an address brings along becomes a switch of Firefox
+        for bad in [&["-osint", "-url", "-profile"][..], &["-osint", "-url", "http://a.test", "-new-instance"], &["-osint", "-url", "--remote-debugging-port"], &["-osint", "-P", "x"], &["-OSINT", "http://a.test"]] {
+            let (clean, urls, only) = split_args(&bad.iter().map(|s| a(s)).collect::<Vec<_>>());
+            assert!(clean.is_empty() && urls.is_empty() && !only, "{bad:?}");
+        }
+        assert_eq!(split_args(&[a("-osint"), a("-url"), a(r"C:\doc.pdf")]).0, vec![a(r"C:\doc.pdf")]);
 
         let (clean, urls, only) = split_args(&[a("http://a.test"), a("-new-window")]);
         assert_eq!(clean, vec![a("http://a.test"), a("-new-window")]);

@@ -2182,6 +2182,7 @@ dependencies = [
 name = "moonbrowser"
 version = "0.3.0-beta.6"
 dependencies = [
+ "ed25519-dalek",
  "embed-resource",
  "foolmoon-core",
  "serde",

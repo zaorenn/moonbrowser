@@ -2,11 +2,11 @@
 import { createServer } from 'node:http';
 export async function web(sites) {
   const asked = [];
-  const srv = createServer((q, r) => {
+  const srv = createServer(async (q, r) => {
     const u = new URL(q.url, `http://${q.headers.host}/`), s = sites[u.host + u.pathname] ?? sites[u.host];
     asked.push(u.host + u.pathname);
     if (s === undefined) { r.statusCode = 404; return r.end(); }
-    const body = typeof s === 'function' ? s(u, q, r) : s;
+    const body = typeof s === 'function' ? await s(u, q, r) : s;
     if (!r.hasHeader('content-type')) r.setHeader('content-type', u.pathname.endsWith('.js') ? 'text/javascript' : u.pathname.endsWith('.json') ? 'application/json' : 'text/html; charset=utf-8');
     r.setHeader('access-control-allow-origin', '*');
     return r.end(body);

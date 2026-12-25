@@ -1,7 +1,7 @@
 /**
  * Rest: tabs nobody looks at give their memory back. How long ago a tab was used shows on its stone (motion.css), and a tab that rests
- * keeps its place, its scroll and what was typed; it wakes when it is opened. Never the page in front, one that plays, records, shares,
- * or asks before it is left.
+ * keeps its place and its scroll; it wakes when it is opened. Never the page in front, one that plays, records, shares, asks before it is
+ * left, or that something was typed into (what a page keeps of that only in its own memory would be gone).
  */
 import { onWindow, windows } from "resource://moon/window.sys.mjs";
 import { answers, on } from "resource://moon/bridge.sys.mjs";
@@ -17,12 +17,21 @@ const host = t => {
     return "";
   }
 };
+/** Pages something was typed into: the window global one typed in, while it is there. */
+const typed = new WeakMap();
+export class MoonTypedParent extends JSWindowActorParent {
+  receiveMessage() {
+    const top = this.browsingContext?.top;
+    if (top?.embedderElement) typed.set(top.embedderElement, top.currentWindowGlobal?.innerWindowId);
+  }
+}
+const wrote = b => typed.has(b) && typed.get(b) === b.browsingContext?.currentWindowGlobal?.innerWindowId;
 const awake = t => !t.hasAttribute("pending") && !!t.linkedPanel;
 const age = t => (t.selected ? 0 : Date.now() - t.lastAccessed);
 export function busy(t) {
   const b = t.linkedBrowser, kept = pref.getStringPref("moon.rest.keep", "").split(/[\s,]+/).filter(Boolean), h = host(t);
   return t.selected || t.closing || t.hasAttribute("soundplaying") || t.hasAttribute("pictureinpicture") || t.hasAttribute("busy") || b._sharingState?.webRTC?.sharing || t.splitview?.hasActiveTab
-    || b.currentURI.schemeIs("about") || kept.some(k => h === k || h.endsWith("." + k)) || b.browsingContext?.currentWindowGlobal?.hasActivePeerConnections?.();
+    || b.currentURI.schemeIs("about") || kept.some(k => h === k || h.endsWith("." + k)) || b.browsingContext?.currentWindowGlobal?.hasActivePeerConnections?.() || wrote(b);
 }
 async function rest(w, t) {
   if (busy(t) || !awake(t)) return false;
@@ -86,6 +95,14 @@ function wake(w) {
 }
 
 export function start() {
+  ChromeUtils.registerWindowActor("MoonTyped", {
+    parent: { esModuleURI: "resource://moon/rest.sys.mjs" },
+    child: { esModuleURI: "resource://moon/typed-child.sys.mjs", events: { input: { capture: true, mozSystemGroup: true } } },
+    matches: ["http://*/*", "https://*/*", "file:///*"],
+    allFrames: true,
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true, // (newer engines load nothing into the process of a page that does not say so)
+  });
   on("rest", () => all());
   answers.rest = async () => {
     const before = (await memory()).total, tabs = await all();

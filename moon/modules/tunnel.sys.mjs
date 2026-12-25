@@ -12,8 +12,11 @@
  * The VPN is the same way for the whole browser at one click: every space, every window, private ones too, each with a circuit of its own.
  * Only this browser goes through it, never the rest of the PC, and pages on this PC (localhost) are not sent away. A space that has a
  * way of its own keeps it.
+ *
+ * One tab can have it too. Such a tab has a jar of its own (cookies, workers, everything the engine keeps apart), and the way hangs on the
+ * jar, not on the tab: what a page starts in the background, what it opens, and the tab brought back after it was closed all go out the same way.
  */
-import { spaces, onSpaces } from "resource://moon/spaces.sys.mjs";
+import { spaces, onSpaces, isGone, isVpn, jar, jarOf, ofJar, openIn, spaceOf, vpnJar } from "resource://moon/spaces.sys.mjs";
 import { answers } from "resource://moon/bridge.sys.mjs";
 import { windows, onWindow } from "resource://moon/window.sys.mjs";
 import { t } from "resource://moon/text.sys.mjs";
@@ -119,7 +122,42 @@ export async function cut() {
 }
 
 /* ── one's own proxy ── */
-export function proxy(text = Services.prefs.getStringPref("moon.tunnel.proxy", "")) {
+const PROXY = "moon.tunnel.proxy", WORD = "moon.tunnel.word";
+const SDR = () => Cc["@mozilla.org/login-manager/crypto/SDR;1"].getService(Ci.nsILoginManagerCrypto);
+let kept = null;
+/** The password of the proxy is not left lying in the settings file: it is kept as the browser keeps saved passwords, apart from the address. */
+function putAway() {
+  const text = Services.prefs.getStringPref(PROXY, "").trim();
+  kept = null;
+  if (!text) return Services.prefs.clearUserPref(WORD);
+  const p = parsed(text);
+  if (!p?.word) return undefined;
+  const bare = new URL(text);
+  bare.password = "";
+  Services.prefs.setStringPref(WORD, SDR().encrypt(JSON.stringify({ of: of(p), word: p.word })));
+  kept = null;
+  return Services.prefs.setStringPref(PROXY, bare.href.replace(/\/$/, ""));
+}
+const of = p => [p.type, p.name, p.host, p.port].join(" ");
+/** The password that belongs to this address and name; one kept for another is not sent there. */
+function wordOf(p) {
+  if (kept === null) {
+    kept = {};
+    try {
+      const c = Services.prefs.getStringPref(WORD, "");
+      if (c) kept = JSON.parse(SDR().decrypt(c));
+    } catch (e) {
+      console.error("moon: proxy", e);
+    }
+  }
+  return kept.of === of(p) ? kept.word : "";
+}
+export function proxy(text) {
+  const p = parsed(text ?? Services.prefs.getStringPref(PROXY, ""));
+  if (p && text === undefined && p.name && !p.word) p.word = wordOf(p);
+  return p;
+}
+function parsed(text) {
   try {
     const u = new URL(text.trim());
     const type = { "socks5:": "socks", "socks:": "socks", "socks4:": "socks4", "http:": "http", "https:": "https" }[u.protocol];
@@ -135,7 +173,7 @@ export function proxy(text = Services.prefs.getStringPref("moon.tunnel.proxy", "
 const VPN = "moon.vpn.on", VIA = "moon.vpn.way";
 export const vpnOn = () => Services.prefs.getBoolPref(VPN, false);
 export const vpnWay = () => (Services.prefs.getStringPref(VIA, "tor") === "tunnel" ? "tunnel" : "tor");
-export const tabVpn = tab => !!tab?.hasAttribute?.("moon-vpn");
+export const tabVpn = tab => isVpn(jarOf(tab));
 function anyTabVpn() {
   for (const w of windows()) {
     for (const tab of w.gBrowser?.tabs ?? []) {
@@ -144,32 +182,32 @@ function anyTabVpn() {
   }
   return false;
 }
-function routeState(active) {
+function routeState(active, way = vpnWay()) {
   if (!active) return "off";
-  if (vpnWay() === "tunnel") return proxy() ? "on" : "failed";
+  if (way === "tunnel") return proxy() ? "on" : "failed";
   return state.failed ? "failed" : state.door && state.tor >= 100 ? "on" : "starting";
 }
 /** off, starting, on or failed: as the global VPN reports it. */
 export function vpnState() {
   return routeState(vpnOn());
 }
-/** Per-tab VPN toggle: routes only this tab through Tor/proxy without slowing down the rest of the browser. */
+/** The VPN for one tab, on or off: its page is opened again in the jar that goes out so (the site sees somebody new). Gives the new tab. */
 export function setTabVpn(w, tab, on) {
-  if (!tab || tab.closing) return;
-  if (on) {
-    tab.setAttribute("moon-vpn", vpnWay());
-    if (vpnWay() === "tor") warm().catch(() => {});
-  } else {
-    tab.removeAttribute("moon-vpn");
-    if (!vpnOn() && !anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
-  }
+  const g = w.gBrowser, s = spaceOf(tab?.getAttribute?.("moon-space") ?? w.moon.space);
+  if (!tab || tab.closing || s.way || on === tabVpn(tab)) return tab;
+  if (on && vpnWay() === "tor") warm().catch(() => {});
+  const spec = tab.linkedBrowser?.currentURI?.spec ?? "", sel = tab.selected, pinned = tab.pinned;
+  const to = openIn(w, s.id, /^https?:/i.test(spec) ? spec : undefined, { userContextId: on ? vpnJar(s) : jar(s), inBackground: true, tabIndex: tab._tPos + 1, skipAnimation: true });
+  if (pinned) g.pinTab(to);
+  if (sel) g.selectedTab = to;
+  g.removeTab(tab, { animate: false, skipPermitUnload: true });
+  spare();
   showVpn(w);
-  const spec = tab.linkedBrowser?.currentURI?.spec ?? "";
-  if (/^https?:/i.test(spec)) {
-    try {
-      w.gBrowser.reloadTab(tab);
-    } catch {}
-  }
+  return to;
+}
+/** The helper is not kept when nothing goes out through it. */
+function spare() {
+  if (!vpnOn() && !anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
 }
 /** A page on this PC is not sent away. */
 function here(uri) {
@@ -182,9 +220,9 @@ function here(uri) {
 function showVpn(w) {
   const b = w.document.getElementById("moon-vpn");
   if (!b) return;
-  const tabOn = tabVpn(w.gBrowser?.selectedTab);
+  const own = spaceOf(w.moon?.space)?.way, tabOn = tabVpn(w.gBrowser?.selectedTab) || !!own;
   const allOn = vpnOn();
-  const st = routeState(tabOn || allOn), tor = vpnWay() === "tor";
+  const st = routeState(tabOn || allOn, own || vpnWay()), tor = (own || vpnWay()) === "tor";
   b.setAttribute("state", st);
   b.setAttribute("aria-pressed", st !== "off");
   b.toggleAttribute("tab-only", tabOn && !allOn);
@@ -192,6 +230,7 @@ function showVpn(w) {
     st === "off" ? t("vpnOff")
       : st === "starting" ? t("vpnStarting", Math.max(0, state.tor))
         : st === "failed" ? t("vpnFailed", tor ? state.failed || "Tor" : t("vpnNoProxy"))
+          : own ? t(tor ? "vpnSpaceTor" : "vpnSpaceOwn")
           : tabOn && !allOn ? t(tor ? "vpnTabOnTor" : "vpnTabOnOwn")
             : t(tor ? "vpnOnTor" : "vpnOnOwn");
   b.setAttribute("title", title);
@@ -204,7 +243,9 @@ function vpnButton(w) {
   b.textContent = "VPN";
   b.addEventListener("click", () => {
     const tab = w.gBrowser?.selectedTab;
-    if (tab) setTabVpn(w, tab, !tabVpn(tab));
+    // (a space with a way out of its own has it for all its tabs)
+    if (spaceOf(w.moon?.space)?.way) ChromeUtils.importESModule("resource://moon/start.sys.mjs").openSettings(w, "tunnel");
+    else if (tab) setTabVpn(w, tab, !tabVpn(tab));
   });
   b.addEventListener("contextmenu", e => {
     e.preventDefault();
@@ -253,21 +294,20 @@ function vpnButton(w) {
     tmenu.addEventListener("popupshowing", () => {
       const target = w.TabContextMenu?.contextTab || w.gBrowser?.selectedTab;
       ti.setAttribute("checked", String(tabVpn(target)));
+      ti.disabled = !!spaceOf(target?.getAttribute("moon-space"))?.way;
     });
     tmenu.insertBefore(ti, doc.getElementById("context_pinTab") ?? null);
   }
   w.gBrowser?.tabContainer?.addEventListener("TabSelect", () => showVpn(w));
   w.gBrowser?.tabContainer?.addEventListener("TabClose", () => {
-    w.setTimeout(() => {
-      if (!vpnOn() && !anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
-    }, 50);
+    w.setTimeout(spare, 50);
   });
   showVpn(w);
 }
 function vpnChanged() {
   if ((vpnOn() || anyTabVpn()) && vpnWay() === "tor") warm().catch(() => {});
   // off, and no space or tab goes through Tor: the helper is not kept for nothing
-  else if (!anyTabVpn() && !spaces().list.some(s => s.way === "tor")) cut();
+  else spare();
   tell();
 }
 
@@ -276,42 +316,35 @@ let ways = new Map();
 function learn() {
   ways = new Map();
   for (const s of spaces().list) {
-    const id = s.way && Services.prefs.getIntPref(`moon.jar.${s.id}`, 0);
+    const id = s.way && Services.prefs.getIntPref(`moon.jar.${s.id}`, 0), own = vpnJar(s, false);
     if (id) ways.set(id, s);
+    if (own) ways.set(own, { id: `tab-${own}`, vpn: true });
   }
+}
+/** The way out of a jar: { id, way, name } (`vpn` when it is the VPN's), or null when it goes out as the PC does. */
+export function wayOf(j, priv = false) {
+  const s = ways.get(j);
+  if (s) return s.vpn ? { ...s, way: vpnWay() } : s;
+  // the VPN: a circuit of its own for each jar, and for private windows apart
+  return vpnOn() ? { id: `vpn-${priv ? "p" : ""}${j}`, vpn: true, way: vpnWay() } : null;
+}
+/**
+ * Whether a request goes out from a page that is not where it belongs: in a space with a way of its own, but not in its jar (it is about
+ * to be opened again there), or in a jar that is no more. It is stopped: a request that cannot be told is never let out directly.
+ */
+function astray(li, j) {
+  if (j) return isGone(j) && !ofJar(j);
+  if (!ways.size) return false;
+  const b = (li?.browsingContext ?? li?.targetBrowsingContext)?.top?.embedderElement, tab = b?.documentGlobal?.gBrowser?.getTabForBrowser?.(b) ?? b?.ownerGlobal?.gBrowser?.getTabForBrowser?.(b);
+  return !!tab && !tab.pinned && tab.hasAttribute("moon-space") && !!spaceOf(tab.getAttribute("moon-space"))?.way;
 }
 
 const filter = {
   QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyChannelFilter"]),
   applyFilter(channel, given, answer) {
-    const oa = channel.loadInfo?.originAttributes, jar = oa?.userContextId ?? 0;
-    let s = ways.get(jar);
-    // per-tab VPN: isolate only this tab on a circuit of its own (match by browserId/topId/embedderElement)
-    if (!s && !here(channel.URI) && anyTabVpn()) {
-      const li = channel.loadInfo;
-      const bc = li?.browsingContext ?? li?.targetBrowsingContext ?? null;
-      const top = bc?.top ?? bc;
-      const bid = top?.browserId ?? bc?.browserId;
-      const tid = top?.id ?? bc?.id;
-      const emb = top?.embedderElement ?? null;
-      let tab = null;
-      for (const w of windows()) {
-        const g = w.gBrowser;
-        if (!g) continue;
-        tab = (emb && g.getTabForBrowser?.(emb))
-          || g.tabs.find(t => {
-            const tbc = t.linkedBrowser?.browsingContext;
-            return tbc && ((bid && tbc.browserId === bid) || (tid && tbc.id === tid));
-          })
-          || null;
-        if (tab) break;
-      }
-      if (tab?.hasAttribute("moon-vpn")) {
-        s = { id: `tab-${tab.linkedPanel || bid || "0"}`, way: tab.getAttribute("moon-vpn") === "tunnel" ? "tunnel" : vpnWay() };
-      }
-    }
-    // the VPN: a circuit of its own for each jar, and for private windows apart
-    if (!s && vpnOn() && !here(channel.URI)) s = { id: `vpn-${oa?.privateBrowsingId ? "p" : ""}${jar}`, way: vpnWay() };
+    const li = channel.loadInfo, oa = li?.originAttributes, j = oa?.userContextId ?? 0, near = here(channel.URI);
+    const way = wayOf(j, !!oa?.privateBrowsingId), s = way?.vpn && near ? null : way;
+    if (!s && !near && astray(li, j)) return answer.onProxyFilterResult(NOWHERE());
     if (!s) return answer.onProxyFilterResult(given);
     if (s.way === "tunnel") {
       const p = proxy();
@@ -329,6 +362,18 @@ const filter = {
 };
 
 export function start() {
+  try {
+    putAway();
+  } catch (e) {
+    console.error("moon: proxy", e);
+  }
+  Services.prefs.addObserver(PROXY, () => {
+    try {
+      putAway();
+    } catch (e) {
+      console.error("moon: proxy", e);
+    }
+  });
   learn();
   onSpaces(learn);
   // a space only gets cookies of its own once it is first used; going another way needs them from the start

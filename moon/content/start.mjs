@@ -80,11 +80,12 @@ const hue = host => [...host].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360,
  * A site's sign: the one the browser keeps, else asked once from the site itself (its large touch icon first, then its favicon) and
  * kept with the history, never from anyone else's icon service. Large ones fill the stone; small ones sit on a pane of light.
  */
-const asked = new Set();
+const asked = new Set(), routed = !!top?.moon && !!ChromeUtils.importESModule("resource://moon/spaces.sys.mjs").spaceOf(top.moon.space).way;
 async function fetchIcon(url, host) {
   // (asked the way the site itself is visited)
   const at = new URL(url).protocol + "//" + host;
-  if (asked.has(host) || !P.getBoolPref("moon.start.icons", true)) return null;
+  // (never from a window that goes out another way, nor from a site that is only there through Tor)
+  if (asked.has(host) || !P.getBoolPref("moon.start.icons", true) || routed || host.endsWith(".onion")) return null;
   asked.add(host);
   for (const path of ["/apple-touch-icon.png", "/favicon.ico"]) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 4000);

@@ -181,7 +181,7 @@ $("#index").append(E("img", { src: "chrome://moon/content/brand/wordmark.svg", a
   watch("moon.vpn.on", syncVpn);
   watch("moon.vpn.way", syncVpn);
   const ways = E("div.ways");
-  const list = () => ways.replaceChildren(...S.spaces().list.map(sp => row(sp.name, "", few([["", s("direct")], ["tunnel", s("tunnel")], ["tor", s("torIs")]], () => S.spaceOf(sp.id).way, v => { S.change(sp.id, { way: v }); list(); show(T.state); }))));
+  const list = () => ways.replaceChildren(...S.spaces().list.map(sp => row(sp.name, "", few([["", s("direct")], ["tunnel", s("tunnel")], ["tor", s("torIs")]], () => S.spaceOf(sp.id).way, v => { if (!v && !mod("card").mayGoOut(top, sp.id)) return; S.change(sp.id, { way: v }); list(); show(T.state); }))));
   S.onSpaces(list);
   list();
   const own = write("moon.tunnel.proxy", "", 0, "socks5://ad:parola@sunucu.example:1080"), ok = E("small.ok");
